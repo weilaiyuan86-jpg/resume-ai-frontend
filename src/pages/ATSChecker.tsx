@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { 
-  Upload, FileText, CheckCircle, AlertCircle, ArrowRight, 
-  RefreshCw, Sparkles, Zap, Target, Layout, FileCheck, 
+import {
+  Upload, FileText, CheckCircle, AlertCircle, ArrowRight,
+  RefreshCw, Sparkles, Zap, Target, Layout, FileCheck,
   TrendingUp, Download, ChevronDown, ChevronUp,
   X, Building2, Briefcase, MapPin, DollarSign,
   Search, Filter, Star, Clipboard
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,6 +16,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import gsap from 'gsap';
+import { useEntitlements } from '@/hooks/useEntitlements';
+import { FeatureTutorial } from '@/components/FeatureTutorial';
+import { toast } from 'sonner';
 
 interface ATSResult {
   score: number;
@@ -46,19 +49,6 @@ interface ATSApiCategory {
   suggestions: string[];
 }
 
-interface ATSApiResponse {
-  score: number;
-  categories: ATSApiCategory[];
-  keywords: {
-    matched: string[];
-    missing: string[];
-  };
-  readability: {
-    grade: string;
-    wordCount: number;
-    sentenceCount: number;
-  };
-}
 
 const atsCategoryIconMap: Record<string, React.ElementType> = {
   format: Layout,
@@ -67,21 +57,6 @@ const atsCategoryIconMap: Record<string, React.ElementType> = {
   readability: TrendingUp,
 };
 
-const mapAtsApiToResult = (api: ATSApiResponse): ATSResult => {
-  return {
-    score: api.score,
-    categories: api.categories.map((cat) => ({
-      id: cat.id,
-      name: cat.name,
-      score: cat.score,
-      status: cat.status,
-      suggestions: cat.suggestions,
-      icon: atsCategoryIconMap[cat.id] || AlertCircle,
-    })),
-    keywords: api.keywords,
-    readability: api.readability,
-  };
-};
 
 interface JobPosting {
   id: string;
@@ -151,6 +126,13 @@ const atsTips = [
 ];
 
 export default function ATSChecker() {
+  const navigate = useNavigate();
+  const { entitlements } = useEntitlements();
+  const atsFeature = entitlements?.entitlements?.['ats_check'];
+  const atsUsed = entitlements?.usageCurrent?.['ats_check']?.count ?? 0;
+  const atsRemaining =
+    atsFeature?.limit === -1 ? -1 : (atsFeature?.limit ?? 0) - atsUsed;
+  
   const [file, setFile] = useState<File | null>(null);
   const [fileContent, setFileContent] = useState<string>('');
   const [jobDescription, setJobDescription] = useState('');
@@ -159,6 +141,8 @@ export default function ATSChecker() {
   const [result, setResult] = useState<ATSResult | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [dragActive, setDragActive] = useState(false);
+  const [benchmarks, setBenchmarks] = useState<{ average: number; percentile25: number; percentile75: number; sampleSize: number } | null>(null);
+  const isPro = false;
   const resultRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -171,6 +155,18 @@ export default function ATSChecker() {
       );
     }
   }, [result]);
+
+  // 加载本地存储的基准数据
+  useEffect(() => {
+    const stored = localStorage.getItem('atsBenchmarks');
+    if (stored) {
+      try {
+        setBenchmarks(JSON.parse(stored));
+      } catch (e) {
+        console.error('Failed to parse benchmarks:', e);
+      }
+    }
+  }, []);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -244,131 +240,98 @@ export default function ATSChecker() {
     }
   };
 
-  const getPrompt = (key: string) => {
-    const raw = localStorage.getItem('aiPrompts');
-    if (!raw) return undefined;
+  const analyzeResume = async () => {
+    const hasResume = !!file;
+    const hasJobText = !!(jobDescription.trim() || selectedJob);
+    if (!hasResume && !hasJobText) {
+      toast.error('请上传简历或填写职位描述');
+      return;
+    }
+
+    // 检查权益
+    if (atsRemaining !== -1 && atsRemaining <= 0) {
+      toast.error('ATS 检测次数已用完，请升级套餐');
+      navigate('/pricing');
+      return;
+    }
+
+    // 剩余次数不足提示
+    if (atsRemaining !== -1 && atsRemaining <= 2) {
+      toast.warning(`ATS 检测剩余次数不足（${atsRemaining}次），建议升级套餐`);
+    }
+
+    setIsAnalyzing(true);
+
     try {
-      const data = JSON.parse(raw);
-      return data?.[key] as string | undefined;
-    } catch {
-      return undefined;
+      // 调用真实 ATS 分析 API
+      const response = await fetch('/api/ats/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+
+      // 处理 403 权限错误（需要升级）
+      if (response.status === 403 && data.upgradeRequired) {
+        setIsAnalyzing(false);
+        toast.error('ATS 检测次数已用完，请升级套餐');
+        navigate('/pricing');
+        return;
+      }
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || '分析失败，请稍后重试');
+      }
+
+      // 转换 API 结果为前端格式
+      const apiResult = data.data;
+      const resultData: ATSResult = {
+        score: apiResult.score,
+        categories: apiResult.categories.map((cat: ATSApiCategory) => ({
+          id: cat.id,
+          name: cat.name,
+          score: cat.score,
+          status: cat.status,
+          suggestions: cat.suggestions,
+          icon: atsCategoryIconMap[cat.id] || AlertCircle,
+        })),
+        keywords: apiResult.keywords,
+        readability: apiResult.readability,
+      };
+
+      setResult(resultData);
+      setIsAnalyzing(false);
+      toast.success('分析完成！');
+
+      // 加载行业基准数据
+      if (data.meta?.benchmarks) {
+        setBenchmarks(data.meta.benchmarks);
+        localStorage.setItem('atsBenchmarks', JSON.stringify(data.meta.benchmarks));
+      }
+
+      // 保存分析历史
+      saveAnalysisHistory(file?.name || 'resume', selectedJob?.title || '', resultData.score);
+    } catch (error) {
+      console.error('ATS analysis error:', error);
+      setIsAnalyzing(false);
+      toast.error(error instanceof Error ? error.message : '分析失败，请稍后重试');
     }
   };
 
-  const analyzeResume = async () => {
-    setIsAnalyzing(true);
-    const atsPrompt = getPrompt('ats_analysis');
-    const base = (typeof window !== 'undefined' ? localStorage.getItem('atsApi.base') : '') || '';
-    const token = (typeof window !== 'undefined' ? localStorage.getItem('atsApi.token') : '') || '';
-    const trimmedBase = base.replace(/\/$/, '');
-    const hasApi = !!trimmedBase;
-
-    if (hasApi) {
-      try {
-        const resp = await fetch(`${trimmedBase}/ats-analyze`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            resumeContent: fileContent,
-            jobDescription: jobDescription || selectedJob?.description || '',
-            jobTitle: selectedJob?.title || '',
-            company: selectedJob?.company || '',
-            keywords: selectedJob?.keywords || [],
-            prompt: atsPrompt || '',
-          }),
-        });
-        if (resp.ok) {
-          const payload = (await resp.json()) as ATSApiResponse | null;
-          if (payload && typeof payload.score === 'number') {
-            setResult(mapAtsApiToResult(payload));
-            setIsAnalyzing(false);
-            return;
-          }
-        }
-      } catch (e) {
-        console.error('ATS API request failed', e);
-      }
+  const saveAnalysisHistory = async (
+    fileName: string,
+    jobTitle: string,
+    score: number,
+  ) => {
+    // Save to localStorage as fallback
+    try {
+      const history = JSON.parse(localStorage.getItem('atsHistory') || '[]');
+      history.unshift({ fileName, jobTitle, score, date: new Date().toISOString() });
+      localStorage.setItem('atsHistory', JSON.stringify(history.slice(0, 10)));
+    } catch (e) {
+      console.error('Failed to save history:', e);
     }
-
-    await new Promise(resolve => setTimeout(resolve, 2500));
-    const jobKeywords = selectedJob?.keywords || ['React', 'TypeScript', 'Node.js', 'AWS'];
-    const matchedKeywords = jobKeywords.filter(() => Math.random() > 0.3);
-    const missingKeywords = jobKeywords.filter(k => !matchedKeywords.includes(k));
-    const baseScore = Math.floor(Math.random() * 25) + 60;
-    const promptIntro = atsPrompt ? '已应用自定义ATS分析提示词' : '使用默认ATS分析策略';
-
-    setResult({
-      score: baseScore,
-      categories: [
-        {
-          id: 'format',
-          name: '格式与布局',
-          score: Math.min(100, baseScore + Math.floor(Math.random() * 15)),
-          status: baseScore > 70 ? 'good' : 'warning',
-          suggestions: [
-            '使用标准字体如 Arial 或 Calibri',
-            '避免使用表格和复杂布局',
-            '确保页边距至少 0.5 英寸',
-            '使用清晰的章节标题',
-            promptIntro,
-          ],
-          icon: Layout,
-        },
-        {
-          id: 'keywords',
-          name: '关键词匹配',
-          score: Math.min(100, Math.floor((matchedKeywords.length / jobKeywords.length) * 100) + 20),
-          status: matchedKeywords.length >= jobKeywords.length * 0.7 ? 'good' : 'warning',
-          suggestions: [
-            `添加缺失的关键词: ${missingKeywords.slice(0, 3).join(', ')}`,
-            '在技能部分明确列出技术栈',
-            '在工作经历中使用行业术语',
-            '参考职位描述调整用词',
-          ],
-          icon: Target,
-        },
-        {
-          id: 'content',
-          name: '内容完整性',
-          score: Math.min(100, baseScore + Math.floor(Math.random() * 10)),
-          status: 'good',
-          suggestions: [
-            '联系信息完整清晰',
-            '工作经历包含量化成果',
-            '教育背景详细准确',
-            '技能部分分类明确',
-          ],
-          icon: FileCheck,
-        },
-        {
-          id: 'readability',
-          name: '可读性',
-          score: Math.min(100, baseScore + Math.floor(Math.random() * 20) - 5),
-          status: baseScore > 65 ? 'good' : 'warning',
-          suggestions: [
-            '使用项目符号提高可读性',
-            '每段控制在 2-3 行',
-            '使用动词开头的句子',
-            '避免过长的段落',
-          ],
-          icon: TrendingUp,
-        },
-      ],
-      keywords: {
-        matched: matchedKeywords,
-        missing: missingKeywords,
-      },
-      readability: {
-        grade: 'College Graduate',
-        wordCount: Math.floor(Math.random() * 200) + 300,
-        sentenceCount: Math.floor(Math.random() * 30) + 40,
-      },
-    });
-
-    setIsAnalyzing(false);
   };
 
   const toggleCategory = (categoryId: string) => {
@@ -421,6 +384,10 @@ export default function ATSChecker() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-24 pb-16">
+        {/* 功能教程 */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+          <FeatureTutorial feature="ats-checker" />
+        </div>
         {/* Header */}
         <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-background py-16">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -665,6 +632,35 @@ export default function ATSChecker() {
                         );
                       })()}
                     </div>
+                    {benchmarks && (
+                      <div className="mt-6 p-4 bg-blue-50/50 border border-blue-200 rounded-lg">
+                        <div className="flex items-center gap-2 mb-3">
+                          <TrendingUp className="w-4 h-4 text-blue-600" />
+                          <span className="text-sm font-medium text-blue-900">行业基准对比</span>
+                        </div>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">行业平均分</span>
+                            <span className="font-medium">{benchmarks.average} 分</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">前 25% 分位</span>
+                            <span className="font-medium">{benchmarks.percentile25} 分</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">前 75% 分位</span>
+                            <span className="font-medium">{benchmarks.percentile75} 分</span>
+                          </div>
+                        </div>
+                        {result.score >= benchmarks.average ? (
+                          <p className="text-xs text-green-600 mt-2 font-medium">✓ 超过行业平均水平</p>
+                        ) : (
+                          <p className="text-xs text-amber-600 mt-2 font-medium">
+                            ↑ 还有 {benchmarks.average - result.score} 分的提升空间
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="flex justify-center">
                     <div className="relative">
@@ -769,15 +765,33 @@ export default function ATSChecker() {
                       {expandedCategories.includes(category.id) && (
                         <div className="px-4 pb-4">
                           <ul className="space-y-2">
-                            {category.suggestions.map((suggestion, sIndex) => (
-                              <li
-                                key={sIndex}
-                                className="flex items-start gap-2 text-sm text-muted-foreground"
-                              >
-                                <ArrowRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                                {suggestion}
-                              </li>
-                            ))}
+                            {category.suggestions.map((suggestion, sIndex) => {
+                              const isHighPriority = sIndex < 3;
+                              return (
+                                <li
+                                  key={sIndex}
+                                  className={`flex items-start gap-2 text-sm ${
+                                    isHighPriority
+                                      ? 'text-orange-700 bg-orange-50/50 p-2 rounded-md border border-orange-200'
+                                      : 'text-muted-foreground'
+                                  }`}
+                                >
+                                  {isHighPriority ? (
+                                    <AlertCircle className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                                  ) : (
+                                    <ArrowRight className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                                  )}
+                                  <div className="flex-1">
+                                    {isHighPriority && (
+                                      <Badge className="text-[10px] bg-orange-500 text-white mr-2 mb-1">
+                                        高优先级
+                                      </Badge>
+                                    )}
+                                    {suggestion}
+                                  </div>
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       )}
@@ -1236,6 +1250,34 @@ export default function ATSChecker() {
                       </div>
                     );
                   })()}
+                </div>
+              )}
+
+              {/* Pro 版功能预览 */}
+              {!isPro && (
+                <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-xl p-6 mt-8">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
+                      <Sparkles className="w-6 h-6 text-orange-600" />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-orange-900 mb-2">升级 Pro 版解锁完整功能</h4>
+                      <ul className="text-sm text-orange-800 space-y-1 mb-4">
+                        <li>• 无限次 ATS 检测</li>
+                        <li>• 28 维度深度分析报告</li>
+                        <li>• 一键 AI 优化简历</li>
+                        <li>• 行业基准对比</li>
+                        <li>• 优先客户支持</li>
+                      </ul>
+                      <Button 
+                        onClick={() => navigate('/pricing')}
+                        className="bg-orange-600 hover:bg-orange-700 text-white"
+                      >
+                        立即升级
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               )}
 

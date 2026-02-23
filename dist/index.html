@@ -41,11 +41,231 @@
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     
-    <!-- Preconnect to Google Fonts -->
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json" />
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#ff6b35" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="EvalShare" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" href="/icon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/icon-152x152.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-192x192.png" />
+    
+    <!-- ============================================
+         资源预连接优化 (Preconnect)
+         提前建立与服务器的连接，减少握手时间
+         ============================================ -->
+    
+    <!-- API 服务器预连接 -->
+    <link rel="preconnect" href="/api" />
+    <link rel="preconnect" href="https://api.evalshare.com" crossorigin />
+    
+    <!-- Google Fonts 预连接 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     
-    <!-- Structured Data -->
+    <!-- ============================================
+         DNS 预解析 (DNS-Prefetch)
+         提前解析域名，减少 DNS 查询时间
+         ============================================ -->
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+    <link rel="dns-prefetch" href="https://www.evalshare.com" />
+    <link rel="dns-prefetch" href="https://api.evalshare.com" />
+    
+    <!-- ============================================
+         关键资源预加载 (Preload)
+         优先加载首屏必需的关键资源
+         ============================================ -->
+    
+    <!-- 预加载 Favicon（避免浏览器自动请求导致的延迟） -->
+    <link rel="preload" href="/favicon.svg" as="image" type="image/svg+xml" fetchpriority="high" />
+    
+    <!-- 预加载关键字体 - Inter 字体 -->
+    <link rel="preload" 
+          href="https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hiJ-Ek-_EeA.woff2" 
+          as="font" 
+          type="font/woff2" 
+          crossorigin 
+          fetchpriority="high" />
+    
+    <!-- Module Preload - 关键 JS 模块（Vite 构建后自动处理，此处声明确保运行时可用） -->
+    <link rel="modulepreload" href="data:application/octet-stream;base64,aW1wb3J0IHsgU3RyaWN0TW9kZSB9IGZyb20gJ3JlYWN0JzsKaW1wb3J0IHsgY3JlYXRlUm9vdCB9IGZyb20gJ3JlYWN0LWRvbS9jbGllbnQnOwppbXBvcnQgeyBIZWxtZXRQcm92aWRlciB9IGZyb20gJ3JlYWN0LWhlbG1ldC1hc3luYyc7CmltcG9ydCB7IFF1ZXJ5Q2xpZW50UHJvdmlkZXIgfSBmcm9tICdAdGFuc3RhY2svcmVhY3QtcXVlcnknOwoKaW1wb3J0ICcuL2luZGV4LmNzcyc7CmltcG9ydCAnLi9zdHlsZXMvbW9iaWxlLmNzcyc7CmltcG9ydCAnLi9pMThuJzsKaW1wb3J0IEFwcCBmcm9tICcuL0FwcC50c3gnOwppbXBvcnQgeyBxdWVyeUNsaWVudCB9IGZyb20gJy4vbGliL3F1ZXJ5Q2xpZW50JzsKaW1wb3J0IHsgaW5pdFdlYlZpdGFscyB9IGZyb20gJy4vbGliL2FuYWx5dGljcyc7CmltcG9ydCB7IHByZWxvYWRSZXNvdXJjZXMsIGluaXRQZXJmb3JtYW5jZU1vbml0b3JpbmcgfSBmcm9tICcuL2xpYi9wZXJmb3JtYW5jZSc7CmltcG9ydCB7IHJlZ2lzdGVyU2VydmljZVdvcmtlciB9IGZyb20gJy4vbGliL3NlcnZpY2VXb3JrZXInOwppbXBvcnQgeyBQZXJmb3JtYW5jZU1vbml0b3IgfSBmcm9tICcuL2NvbXBvbmVudHMvcGVyZm9ybWFuY2UtbW9uaXRvcic7Cgpjb25zdCBpc0RldiA9IGltcG9ydC5tZXRhLmVudi5ERVY7CmNvbnN0IGlzUHJvZCA9IGltcG9ydC5tZXRhLmVudi5QUk9EOwoKLy8g5Yid5aeL5YyW5oCn6IO955uR5o6n77yI55Sf5Lqn546v5aKD5Lmf5ZCv55So77yM5L2G6YeH5qC3546H6ZmN5L2O77yJCmlmICh0eXBlb2Ygd2luZG93ICE9PSAndW5kZWZpbmVkJykgewogIC8vIOeUn+S6p+eOr+Wig+WQr+eUqCBXZWIgVml0YWxzIOS4iuaKpe+8iDEwJSDph4fmoLfvvIkKICBpZiAoaXNQcm9kKSB7CiAgICBpbml0V2ViVml0YWxzKCk7CiAgfQoKICAvLyBTZW50cnkg5bu26L+f5Yqg6L2977yI5LiN5b2x5ZON6aaW5bGP77yJCiAgaWYgKGlzUHJvZCkgewogICAgaW1wb3J0KCcuL2xpYi9zZW50cnknKQogICAgICAudGhlbigoeyBpbml0U2VudHJ5IH0pID0+IHsKICAgICAgICBpbml0U2VudHJ5KCk7CiAgICAgIH0pCiAgICAgIC5jYXRjaCgoKSA9PiB7fSk7CiAgfQoKICAvLyDmgKfog73nm5HmjqfliJ3lp4vljJYKICBpbml0UGVyZm9ybWFuY2VNb25pdG9yaW5nKHsKICAgIGRlYnVnOiBpc0RldiwKICAgIHRyYWNrUmVzb3VyY2VzOiB0cnVlLAogICAgLy8g55Sf5Lqn546v5aKDIDEwJSDph4fmoLfvvIzlvIDlj5Hnjq/looMgMTAwJQogICAgc2FtcGxlUmF0ZTogaXNQcm9kID8gMC4xIDogMS4wLAogIH0pOwoKICAvLyDpooTliqDovb3lhbPplK7otYTmupAKICBwcmVsb2FkUmVzb3VyY2VzKCk7Cn0KCi8vIOS7heWcqOeUn+S6p+eOr+Wig+azqOWGjCBTZXJ2aWNlIFdvcmtlcgppZiAodHlwZW9mIHdpbmRvdyAhPT0gJ3VuZGVmaW5lZCcgJiYgaXNQcm9kKSB7CiAgcmVnaXN0ZXJTZXJ2aWNlV29ya2VyKCk7Cn0KCi8vIFJlYWN0IDE4IOS4peagvOaooeW8j+S7heWcqOW8gOWPkeeOr+Wig+WQr+eUqApjb25zdCBBcHBXcmFwcGVyID0gaXNEZXYgPyAoCiAgPFN0cmljdE1vZGU+CiAgICA8UXVlcnlDbGllbnRQcm92aWRlciBjbGllbnQ9e3F1ZXJ5Q2xpZW50fT4KICAgICAgPEhlbG1ldFByb3ZpZGVyPgogICAgICAgIDxBcHAgLz4KICAgICAgICA8UGVyZm9ybWFuY2VNb25pdG9yIC8+CiAgICAgIDwvSGVsbWV0UHJvdmlkZXI+CiAgICA8L1F1ZXJ5Q2xpZW50UHJvdmlkZXI+CiAgPC9TdHJpY3RNb2RlPgopIDogKAogIDxRdWVyeUNsaWVudFByb3ZpZGVyIGNsaWVudD17cXVlcnlDbGllbnR9PgogICAgPEhlbG1ldFByb3ZpZGVyPgogICAgICA8QXBwIC8+CiAgICA8L0hlbG1ldFByb3ZpZGVyPgogIDwvUXVlcnlDbGllbnRQcm92aWRlcj4KKTsKCmNyZWF0ZVJvb3QoZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3Jvb3QnKSEpLnJlbmRlcihBcHBXcmFwcGVyKTsK" fetchpriority="high" />
+    
+    <!-- ============================================
+         页面预获取 (Prefetch)
+         低优先级预加载用户可能访问的页面
+         ============================================ -->
+    
+    <!-- 核心功能页面 - 用户在首页可能会访问 -->
+    <link rel="prefetch" href="/ats-checker" as="document" />
+    <link rel="prefetch" href="/resume-editor" as="document" />
+    <link rel="prefetch" href="/ai-interview" as="document" />
+    <link rel="prefetch" href="/login" as="document" />
+    
+    <!-- 静态页面 -->
+    <link rel="prefetch" href="/about" as="document" />
+    <link rel="prefetch" href="/help" as="document" />
+    
+    <!-- ============================================
+         预渲染 (Prerender) - 实验性
+         后台静默渲染整个页面，实现即时导航
+         ============================================ -->
+    <link rel="prerender" href="/ats-checker" />
+    <link rel="prerender" href="/resume-editor" />
+    
+    <!-- ============================================
+         关键 CSS 内联 (Critical CSS Inline)
+         首屏必需样式直接内联，避免渲染阻塞
+         ============================================ -->
+    <style>
+      /* 防止 FOUC (Flash of Unstyled Content) */
+      html { 
+        visibility: visible; 
+        opacity: 1; 
+      }
+      
+      /* 首屏骨架屏样式 - 提供加载反馈 */
+      .skeleton { 
+        background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+      }
+      @keyframes shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+      
+      /* 字体回退策略 - 防止布局偏移 (CLS) */
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+        font-display: swap;
+      }
+      
+      /* 确保根元素立即可见 */
+      #root {
+        min-height: 100vh;
+        background-color: #ffffff;
+        color: #000000;
+      }
+      
+      /* 确保内容可见 */
+      #root > * {
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+      
+      /* Tailwind 备用基础样式 */
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      
+      html {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      
+      body {
+        font-family: inherit;
+        line-height: inherit;
+      }
+      
+      a {
+        color: inherit;
+        text-decoration: inherit;
+      }
+      
+      button {
+        font-family: inherit;
+      }
+      
+      /* 减少动画偏好支持 */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .skeleton {
+          animation: none;
+        }
+      }
+    </style>
+    
+    <!-- Tailwind CSS 备用（开发环境）-->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              border: 'hsl(var(--border))',
+              input: 'hsl(var(--input))',
+              ring: 'hsl(var(--ring))',
+              background: 'hsl(var(--background))',
+              foreground: 'hsl(var(--foreground))',
+              primary: {
+                DEFAULT: 'hsl(var(--primary))',
+                foreground: 'hsl(var(--primary-foreground))',
+              },
+              secondary: {
+                DEFAULT: 'hsl(var(--secondary))',
+                foreground: 'hsl(var(--secondary-foreground))',
+              },
+              muted: {
+                DEFAULT: 'hsl(var(--muted))',
+                foreground: 'hsl(var(--muted-foreground))',
+              },
+              accent: {
+                DEFAULT: 'hsl(var(--accent))',
+                foreground: 'hsl(var(--accent-foreground))',
+              },
+              brand: {
+                orange: '#ff6a00',
+              },
+            },
+            borderRadius: {
+              lg: 'var(--radius)',
+              md: 'calc(var(--radius) - 2px)',
+              sm: 'calc(var(--radius) - 4px)',
+            },
+          },
+        },
+      };
+    </script>
+    
+    <!-- ============================================
+         字体加载优化策略
+         使用媒体查询技巧实现异步加载
+         ============================================ -->
+    <link 
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" 
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <!-- 无 JavaScript 环境下的回退 -->
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    </noscript>
+    
+    <!-- ============================================
+         资源加载优先级提示 (Fetch Priority)
+         控制浏览器资源加载顺序
+         ============================================ -->
+    <meta name="resource-hints" content="">
+    
+    <!-- Structured Data - 结构化数据 -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -65,10 +285,64 @@
       }
     }
     </script>
-    <script type="module" crossorigin src="/assets/index-BN9XBK0I.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-tzMopqa0.css">
+    
+    <!-- 性能指标收集 - 非阻塞异步加载 -->
+    <script>
+      // 记录关键性能指标
+      (function() {
+        if ('PerformanceObserver' in window) {
+          // 监控 LCP (Largest Contentful Paint)
+          try {
+            var lcpObserver = new PerformanceObserver(function(list) {
+              var entries = list.getEntries();
+              var lastEntry = entries[entries.length - 1];
+              window.__LCP = lastEntry ? lastEntry.startTime : 0;
+            });
+            lcpObserver.observe({ entryTypes: ['largest-contentful-paint'] });
+          } catch (e) {}
+          
+          // 监控 FCP (First Contentful Paint)
+          try {
+            var fcpObserver = new PerformanceObserver(function(list) {
+              var entries = list.getEntries();
+              for (var i = 0; i < entries.length; i++) {
+                if (entries[i].name === 'first-contentful-paint') {
+                  window.__FCP = entries[i].startTime;
+                }
+              }
+            });
+            fcpObserver.observe({ entryTypes: ['paint'] });
+          } catch (e) {}
+        }
+        
+        // 记录导航开始时间
+        window.__NAV_START = performance.now();
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-CfoSe5-V.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/js/form-vendor-0VfBUWho.js">
+    <link rel="modulepreload" crossorigin href="/assets/js/vendor-DqHv9DS-.js">
+    <link rel="modulepreload" crossorigin href="/assets/js/i18n-vendor-DZkpLuvR.js">
+    <link rel="modulepreload" crossorigin href="/assets/js/react-core-BsAv9j_L.js">
+    <link rel="modulepreload" crossorigin href="/assets/js/query-vendor-DthrQTzX.js">
+    <link rel="modulepreload" crossorigin href="/assets/js/icons-vendor-D2swLp0Z.js">
+    <link rel="modulepreload" crossorigin href="/assets/js/radix-ui-h-9noRtP.js">
+    <link rel="modulepreload" crossorigin href="/assets/js/animation-vendor-DY-85y9C.js">
+    <link rel="stylesheet" crossorigin href="/assets/css/index-BXfnPl54.css">
   </head>
   <body>
     <div id="root"></div>
+    
+    <!-- 主应用脚本 - 使用 type="module" 支持 ES Modules -->
+    
+    <!-- 延迟加载非关键脚本 -->
+    <script>
+      // 延迟加载第三方分析脚本
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(function() {
+          // 在此处加载非关键的分析、监控等脚本
+        }, { timeout: 2000 });
+      }
+    </script>
   </body>
 </html>

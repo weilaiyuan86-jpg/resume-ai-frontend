@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EvalShare - AI Resume Assessment & Career Tools | ATS Check · Resume Optimization</title>
+  <meta name="description" content="EvalShare provides AI-powered resume assessment, ATS checking, and career tools to help you optimize your resume and increase interview success rates.">
+  <meta name="keywords" content="EvalShare, AI Resume, ATS Check, Resume Optimization, Career Tools, Resume Templates">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Custom Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              orange: '#ff6a00',
+              black: '#000000',
+              gray: {
+                1: '#4a4a4a',
+                2: '#9b9b9b',
+                3: '#f6f6f6',
+              }
+            }
+          },
+          boxShadow: {
+            'glow': '0 0 30px rgba(255, 106, 0, 0.4)',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-white">
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center shadow-glow">
+            <span class="text-lg font-extrabold text-white">E</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-xl font-bold text-gray-900">EvalShare</span>
+            <span class="text-[11px] text-gray-500">AI Resume Assessment Platform</span>
+          </div>
+        </div>
+        
+        <div class="hidden lg:flex items-center gap-6">
+          <a href="#features" class="text-sm font-medium text-gray-700 hover:text-brand-orange">Features</a>
+          <a href="#how-it-works" class="text-sm font-medium text-gray-700 hover:text-brand-orange">How It Works</a>
+          <a href="#pricing" class="text-sm font-medium text-gray-700 hover:text-brand-orange">Pricing</a>
+          <a href="#testimonials" class="text-sm font-medium text-gray-700 hover:text-brand-orange">Success Stories</a>
+          <a href="#faq" class="text-sm font-medium text-gray-700 hover:text-brand-orange">FAQ</a>
+        </div>
+        
+        <div class="flex items-center gap-4">
+          <a href="/login" class="text-sm font-medium text-gray-700 hover:text-brand-orange">Log In</a>
+          <a href="/ats-checker" class="bg-brand-orange hover:bg-brand-orange/90 text-white px-6 py-2 rounded-lg font-medium shadow-glow transition-all">
+            Free Resume Check
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="pt-32 pb-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-orange-50 to-white">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center">
+        <div class="inline-flex items-center gap-2 bg-white border border-orange-200 rounded-full px-4 py-2 mb-6 shadow-sm">
+          <span class="w-2 h-2 bg-brand-orange rounded-full animate-pulse"></span>
+          <span class="text-sm font-medium text-gray-700">The #1 Choice for US Job Seekers</span>
+        </div>
+        
+        <h1 class="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
+          Diagnose First,<br>
+          <span class="text-brand-orange">Then Optimize</span>
+        </h1>
+        
+        <p class="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
+          AI-powered analysis across 28 dimensions to pinpoint resume issues and boost your interview rate by 217%. 
+          Trusted by 3,000+ international students landing interviews at Google, Amazon, and Meta.
+        </p>
+        
+        <div class="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+          <a href="/ats-checker" class="bg-brand-orange hover:bg-brand-orange/90 text-white px-8 py-4 rounded-xl font-semibold text-lg shadow-glow transition-all inline-flex items-center justify-center gap-2">
+            Free Resume Check (30 seconds)
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+          </a>
+          <a href="#how-it-works" class="bg-white hover:bg-gray-50 text-gray-900 border-2 border-gray-200 px-8 py-4 rounded-xl font-semibold text-lg transition-all inline-flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            View Sample Report
+          </a>
+        </div>
+        
+        <!-- Stats -->
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+          <div class="text-center">
+            <div class="text-3xl font-bold text-brand-orange mb-1">3,000+</div>
+            <div class="text-sm text-gray-600">Resumes Checked</div>
+          </div>
+          <div class="text-center">
+            <div class="text-3xl font-bold text-brand-orange mb-1">217%</div>
+            <div class="text-sm text-gray-600">Avg. Interview Rate Boost</div>
+          </div>
+          <div class="text-center">
+            <div class="text-3xl font-bold text-brand-orange mb-1">94.7%</div>
+            <div class="text-sm text-gray-600">Diagnostic Accuracy</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">4-Dimensional Resume Diagnosis</h2>
+        <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+          From structure and keywords to expression and ATS compatibility—see all issues in one report, with tailored optimization solutions.
+        </p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <!-- Feature 1 -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-900 mb-2">Structure & Format Check</h3>
+          <p class="text-gray-600 text-sm">Identify formatting issues that hurt ATS parsing and readability</p>
+        </div>
+        
+        <!-- Feature 2 -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-900 mb-2">ATS Match Score</h3>
+          <p class="text-gray-600 text-sm">Evaluate your match rate and pass probability against target job descriptions</p>
+        </div>
+        
+        <!-- Feature 3 -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-900 mb-2">Keyword Coverage Analysis</h3>
+          <p class="text-gray-600 text-sm">Find critical skills missing from your resume that employers are looking for</p>
+        </div>
+        
+        <!-- Feature 4 -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+          <div class="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-gray-900 mb-2">Language Polishing</h3>
+          <p class="text-gray-600 text-sm">Reframe your experience with data-driven, results-oriented language</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works Section -->
+  <section id="how-it-works" class="py-20 px-4 sm:px-6 lg:px-8 bg-white">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">Why Your Resume Gets No Interviews?</h2>
+        <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+          Most candidates lose at three invisible checkpoints. We help you identify each one.
+        </p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Step 1 -->
+        <div class="relative">
+          <div class="bg-gray-50 rounded-2xl p-8">
+            <div class="w-16 h-16 rounded-full bg-brand-orange/10 flex items-center justify-center mb-6">
+              <span class="text-2xl font-bold text-brand-orange">1</span>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-900 mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+              Unreadable Structure
+            </h3>
+            <p class="text-gray-600">
+              Complex layouts, columns, and fancy styling confuse ATS systems and make it hard for recruiters to spot key information.
+            </p>
+          </div>
+        </div>
+        
+        <!-- Step 2 -->
+        <div class="relative">
+          <div class="bg-gray-50 rounded-2xl p-8">
+            <div class="w-16 h-16 rounded-full bg-brand-orange/10 flex items-center justify-center mb-6">
+              <span class="text-2xl font-bold text-brand-orange">2</span>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-900 mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>
+              </svg>
+              Low Match Rate
+            </h3>
+            <p class="text-gray-600">
+              Misaligned keywords with job descriptions. Important experiences don't match what hiring managers actually care about.
+            </p>
+          </div>
+        </div>
+        
+        <!-- Step 3 -->
+        <div class="relative">
+          <div class="bg-gray-50 rounded-2xl p-8">
+            <div class="w-16 h-16 rounded-full bg-brand-orange/10 flex items-center justify-center mb-6">
+              <span class="text-2xl font-bold text-brand-orange">3</span>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-900 mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+              </svg>
+              Weak Expression
+            </h3>
+            <p class="text-gray-600">
+              Missing data and results. Telling what you did, not what you achieved, makes you invisible in the screening process.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-gray-50 to-white">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">Choose Your Plan</h2>
+        <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+          From free trials to deep diagnostics—pick a one-time plan with no auto-renewal.
+        </p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <!-- Free Plan -->
+        <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+          <div class="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-gray-900 mb-2">Free Check</h3>
+          <p class="text-gray-600 text-sm mb-6">For job seekers wanting a quick overview</p>
+          <div class="mb-6">
+            <span class="text-4xl font-bold">$0</span>
+            <span class="text-gray-500">/check</span>
+          </div>
+          <ul class="space-y-3 mb-8">
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">Basic comprehensive score</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">Top 3 critical issues</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">Estimated pass rate</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">Simplified diagnostic report</span>
+            </li>
+          </ul>
+          <a href="/register" class="block w-full bg-gray-100 hover:bg-gray-200 text-gray-900 text-center py-3 rounded-lg font-semibold transition-colors">
+            Start Free
+          </a>
+        </div>
+        
+        <!-- Pro Plan -->
+        <div class="bg-brand-orange rounded-2xl p-8 shadow-lg scale-105 relative">
+          <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-white text-brand-orange px-4 py-1 rounded-full text-sm font-semibold shadow-lg">
+            Recommended
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">Professional</h3>
+          <p class="text-white/80 text-sm mb-6">For active job seekers</p>
+          <div class="mb-6">
+            <span class="text-4xl font-bold text-white">$49</span>
+            <span class="text-white/80">/check</span>
+          </div>
+          <ul class="space-y-3 mb-8">
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-white mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-white text-sm">Full 28-dimension diagnostic report</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-white mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-white text-sm">AI-powered rewrite suggestions</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-white mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-white text-sm">Industry & role benchmarking</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-white mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-white text-sm">ATS simulation & pass rate evaluation</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-white mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-white text-sm">Competitiveness score & ranking</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-white mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-white text-sm">Priority customer support</span>
+            </li>
+          </ul>
+          <a href="/ats-checker" class="block w-full bg-white hover:bg-white/90 text-brand-orange text-center py-3 rounded-lg font-semibold transition-colors">
+            Start Pro Check
+          </a>
+        </div>
+        
+        <!-- Premium Plan -->
+        <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+          <div class="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+            </svg>
+          </div>
+          <h3 class="text-xl font-bold text-gray-900 mb-2">Career Boost</h3>
+          <p class="text-gray-600 text-sm mb-6">For career changers and senior position seekers</p>
+          <div class="mb-6">
+            <span class="text-4xl font-bold">$199</span>
+            <span class="text-gray-500">/session</span>
+          </div>
+          <ul class="space-y-3 mb-8">
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">Everything in Professional</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">1-on-1 resume & career consulting (2x/month)</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">Referral & networking suggestions</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <svg class="w-5 h-5 text-brand-orange mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+              </svg>
+              <span class="text-gray-700 text-sm">Interview strategy & answer frameworks</span>
+            </li>
+          </ul>
+          <a href="/contact" class="block w-full bg-gray-100 hover:bg-gray-200 text-gray-900 text-center py-3 rounded-lg font-semibold transition-colors">
+            Book Career Boost
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section id="faq" class="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
+    <div class="max-w-3xl mx-auto">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">Frequently Asked Questions</h2>
+        <p class="text-lg text-gray-600">
+          Can't find your answer? Contact our support team anytime.
+        </p>
+      </div>
+      
+      <div class="space-y-4">
+        <!-- FAQ 1 -->
+        <div class="bg-white rounded-xl overflow-hidden shadow-sm">
+          <div class="px-6 py-4">
+            <h3 class="font-semibold text-gray-900">How can EvalShare help my job search?</h3>
+          </div>
+          <div class="px-6 pb-4">
+            <p class="text-gray-600 leading-relaxed">
+              EvalShare uses advanced AI to analyze your experience and target positions, providing personalized resume optimization suggestions. Our ATS check ensures your resume passes applicant tracking systems, increasing your interview chances.
+            </p>
+          </div>
+        </div>
+        
+        <!-- FAQ 2 -->
+        <div class="bg-white rounded-xl overflow-hidden shadow-sm">
+          <div class="px-6 py-4">
+            <h3 class="font-semibold text-gray-900">What's the difference between Free and Professional?</h3>
+          </div>
+          <div class="px-6 pb-4">
+            <p class="text-gray-600 leading-relaxed">
+              The Free plan allows you to create up to 3 resumes with basic templates. Professional provides unlimited resumes, all premium templates, AI content suggestions, ATS optimization, and priority support for better job search results.
+            </p>
+          </div>
+        </div>
+        
+        <!-- FAQ 3 -->
+        <div class="bg-white rounded-xl overflow-hidden shadow-sm">
+          <div class="px-6 py-4">
+            <h3 class="font-semibold text-gray-900">Is my data secure?</h3>
+          </div>
+          <div class="px-6 pb-4">
+            <p class="text-gray-600 leading-relaxed">
+              Absolutely. We use bank-level encryption to protect your personal information. Your data is stored on secure servers and never shared with third parties. You can export or delete your data at any time.
+            </p>
+          </div>
+        </div>
+        
+        <!-- FAQ 4 -->
+        <div class="bg-white rounded-xl overflow-hidden shadow-sm">
+          <div class="px-6 py-4">
+            <h3 class="font-semibold text-gray-900">Can I get a refund?</h3>
+          </div>
+          <div class="px-6 pb-4">
+            <p class="text-gray-600 leading-relaxed">
+              We offer a 7-day no-questions-asked refund guarantee. If you're not satisfied with the service, you can request a full refund within 7 days of purchase.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="py-20 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl mx-auto">
+      <div class="bg-gradient-to-r from-brand-orange to-brand-orange/80 rounded-3xl p-8 md:p-12 text-center text-white shadow-glow">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">
+          Ready to Optimize Your Resume?
+        </h2>
+        <p class="text-white/90 text-lg mb-8 max-w-2xl mx-auto">
+          Start your free diagnosis now and get a professional assessment in 30 seconds
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <a href="/ats-checker" class="bg-white text-brand-orange hover:bg-white/90 px-8 py-4 rounded-xl font-semibold text-lg shadow-lg transition-all inline-flex items-center justify-center gap-2">
+            Get Started
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+          </a>
+          <a href="#pricing" class="border-2 border-white text-white hover:bg-white/10 px-8 py-4 rounded-xl font-semibold text-lg transition-all inline-flex items-center justify-center">
+            View Pricing
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-gray-950 text-white py-16 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-12">
+        <div class="lg:col-span-1">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center">
+              <span class="text-lg font-extrabold text-white">E</span>
+            </div>
+            <span class="text-xl font-bold">EvalShare</span>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed mb-6">
+            AI-powered resume assessment and optimization platform, dedicated to helping international students and job seekers optimize their US job search resumes.
+          </p>
+          <div class="flex gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gray-800 flex items-center justify-center text-sm font-semibold hover:bg-brand-orange transition-colors cursor-pointer">in</div>
+            <div class="w-10 h-10 rounded-xl bg-gray-800 flex items-center justify-center text-sm font-semibold hover:bg-brand-orange transition-colors cursor-pointer">X</div>
+            <div class="w-10 h-10 rounded-xl bg-gray-800 flex items-center justify-center text-sm font-semibold hover:bg-brand-orange transition-colors cursor-pointer">f</div>
+          </div>
+        </div>
+        
+        <div>
+          <h3 class="font-semibold text-sm mb-4">Support</h3>
+          <ul class="space-y-3 text-sm text-gray-400">
+            <li><a href="/help" class="hover:text-brand-orange transition-colors">Help Center</a></li>
+            <li><a href="/contact" class="hover:text-brand-orange transition-colors">Contact Us</a></li>
+            <li><a href="/gift-card-payment" class="hover:text-brand-orange transition-colors">Gift Card Payment</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h3 class="font-semibold text-sm mb-4">Resources</h3>
+          <ul class="space-y-3 text-sm text-gray-400">
+            <li><a href="/interview-prep" class="hover:text-brand-orange transition-colors">Interview Prep</a></li>
+            <li><a href="/salary-guide" class="hover:text-brand-orange transition-colors">Salary Guide</a></li>
+            <li><a href="/visa-info" class="hover:text-brand-orange transition-colors">Visa Info</a></li>
+            <li><a href="/blog" class="hover:text-brand-orange transition-colors">Career Blog</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h3 class="font-semibold text-sm mb-4">Company</h3>
+          <ul class="space-y-3 text-sm text-gray-400">
+            <li><a href="/about" class="hover:text-brand-orange transition-colors">About Us</a></li>
+            <li><a href="/careers" class="hover:text-brand-orange transition-colors">Careers</a></li>
+            <li><a href="/partners" class="hover:text-brand-orange transition-colors">Partners</a></li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="border-t border-gray-800 mt-12 pt-6">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+          <p class="text-sm text-gray-500">© 2024 EvalShare. All rights reserved.</p>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-gray-400">
+            <span>Visa</span>
+            <span class="w-px h-4 bg-gray-700"></span>
+            <span>Mastercard</span>
+            <span class="w-px h-4 bg-gray-700"></span>
+            <span>American Express</span>
+            <span class="w-px h-4 bg-gray-700"></span>
+            <span>PayPal</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

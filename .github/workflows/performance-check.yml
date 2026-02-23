@@ -1,0 +1,277 @@
+name: Performance Budget Check
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'vite.config.ts'
+      - '.github/workflows/performance-check.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'vite.config.ts'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  performance-check:
+    name: Build & Performance Analysis
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Run performance budget check
+        id: budget-check
+        run: |
+          npx tsx scripts/check-performance-budget.ts
+        continue-on-error: true
+
+      - name: Generate build analysis report
+        run: |
+          npx tsx scripts/analyze-build.ts --output-dir ./reports
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-analysis
+          path: |
+            ./dist/build-analysis.html
+            ./dist/build-analysis.json
+            ./dist/performance-budget-report.json
+            ./reports/
+          if-no-files-found: warn
+
+      - name: Comment PR with performance report
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            
+            // Try to read the performance budget report
+            let report = null;
+            try {
+              const reportContent = fs.readFileSync('./dist/performance-budget-report.json', 'utf8');
+              report = JSON.parse(reportContent);
+            } catch (e) {
+              console.log('Could not read performance budget report');
+            }
+            
+            // Try to read the build analysis report
+            let analysis = null;
+            try {
+              const analysisContent = fs.readFileSync('./dist/build-analysis.json', 'utf8');
+              analysis = JSON.parse(analysisContent);
+            } catch (e) {
+              console.log('Could not read build analysis report');
+            }
+            
+            function formatBytes(bytes) {
+              if (bytes === 0) return '0 B';
+              const k = 1024;
+              const sizes = ['B', 'KB', 'MB', 'GB'];
+              const i = Math.floor(Math.log(bytes) / Math.log(k));
+              return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+            
+            let body = '## 📊 Performance Budget Report\n\n';
+            
+            if (report) {
+              const summary = report.summary;
+              const status = summary.errors > 0 ? '❌ FAILED' : summary.warnings > 0 ? '⚠️ PASSED with warnings' : '✅ PASSED';
+              
+              body += `### Status: ${status}\n\n`;
+              body += '| Metric | Value |\n';
+              body += '|--------|-------|\n';
+              body += `| Total Files | ${summary.totalFiles} |\n`;
+              body += `| Total Size (gzip) | ${formatBytes(summary.totalGzipSize)} |\n`;
+              body += `| Budgets Checked | ${summary.budgetsChecked} |\n`;
+              body += `| ✅ Passed | ${summary.passed} |\n`;
+              body += `| ⚠️ Warnings | ${summary.warnings} |\n`;
+              body += `| ❌ Errors | ${summary.errors} |\n\n`;
+              
+              // Budget details
+              if (report.results && report.results.length > 0) {
+                body += '### Budget Results\n\n';
+                body += '| Budget | Limit | Actual | Status |\n';
+                body += '|--------|-------|--------|--------|\n';
+                
+                for (const result of report.results) {
+                  const icon = result.passed ? '✅' : (result.severity === 'error' ? '❌' : '⚠️');
+                  const limit = formatBytes(result.limit);
+                  const actual = formatBytes(result.actual);
+                  body += `| ${result.name} | ${limit} | ${actual} | ${icon} |\n`;
+                }
+                body += '\n';
+              }
+            }
+            
+            if (analysis) {
+              body += '### Build Analysis\n\n';
+              body += '| Metric | Value |\n';
+              body += '|--------|-------|\n';
+              body += `| JS Chunks | ${analysis.buildInfo.jsChunks} |\n`;
+              body += `| CSS Files | ${analysis.buildInfo.cssFiles} |\n`;
+              body += `| Dependencies | ${analysis.dependencies.length} |\n`;
+              body += `| Duplicates | ${analysis.duplicates.dependencies.length} |\n\n`;
+              
+              // Top recommendations
+              if (analysis.recommendations && analysis.recommendations.length > 0) {
+                body += '### Top Recommendations\n\n';
+                const criticalRecs = analysis.recommendations.filter(r => r.type === 'critical');
+                const warningRecs = analysis.recommendations.filter(r => r.type === 'warning');
+                
+                if (criticalRecs.length > 0) {
+                  body += '🔴 **Critical:**\n';
+                  for (const rec of criticalRecs.slice(0, 3)) {
+                    body += `- ${rec.title}\n`;
+                  }
+                  body += '\n';
+                }
+                
+                if (warningRecs.length > 0) {
+                  body += '⚠️ **Warnings:**\n';
+                  for (const rec of warningRecs.slice(0, 3)) {
+                    body += `- ${rec.title}\n`;
+                  }
+                  body += '\n';
+                }
+              }
+            }
+            
+            body += '\n---\n';
+            body += '*Generated by [Performance Budget Check](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})*';
+            
+            // Find existing comment
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            
+            const botComment = comments.find(comment => 
+              comment.user.type === 'Bot' && 
+              comment.body.includes('Performance Budget Report')
+            );
+            
+            if (botComment) {
+              // Update existing comment
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: body,
+              });
+            } else {
+              // Create new comment
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body,
+              });
+            }
+
+      - name: Check for budget failures
+        if: steps.budget-check.outcome == 'failure'
+        run: |
+          echo "❌ Performance budget check failed!"
+          echo "Please review the budget violations above."
+          exit 1
+
+  size-labels:
+    name: Update Size Labels
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    needs: performance-check
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and analyze
+        run: |
+          npm run build
+          npx tsx scripts/analyze-build.ts --output-dir ./reports --no-html
+
+      - name: Determine size label
+        id: size-label
+        run: |
+          TOTAL_SIZE=$(cat ./reports/build-analysis.json | jq '.buildInfo.totalGzipSize')
+          echo "Total size: $TOTAL_SIZE bytes"
+          
+          if [ "$TOTAL_SIZE" -lt 512000 ]; then
+            echo "label=size: small" >> $GITHUB_OUTPUT
+          elif [ "$TOTAL_SIZE" -lt 1048576 ]; then
+            echo "label=size: medium" >> $GITHUB_OUTPUT
+          elif [ "$TOTAL_SIZE" -lt 2097152 ]; then
+            echo "label=size: large" >> $GITHUB_OUTPUT
+          else
+            echo "label=size: x-large" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Add/Update size label
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const label = '${{ steps.size-label.outputs.label }}';
+            const sizeLabels = ['size: small', 'size: medium', 'size: large', 'size: x-large'];
+            
+            // Get current labels
+            const { data: currentLabels } = await github.rest.issues.listLabelsOnIssue({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            
+            // Remove existing size labels
+            for (const currentLabel of currentLabels) {
+              if (sizeLabels.includes(currentLabel.name)) {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  name: currentLabel.name,
+                });
+              }
+            }
+            
+            // Add new size label
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: [label],
+            });

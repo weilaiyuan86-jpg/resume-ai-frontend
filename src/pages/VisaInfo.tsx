@@ -11,6 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import NavigationEn from '@/components/NavigationEn';
+import FooterEn from '@/components/FooterEn';
+import { useLocation } from 'react-router-dom';
 
 interface VisaType {
   id: string;
@@ -142,6 +145,8 @@ const timelineSteps = [
 ];
 
 export default function VisaInfo() {
+  const location = useLocation();
+  const isEnglish = location.pathname.startsWith('/en');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedVisa, setExpandedVisa] = useState<string | null>(null);
 
@@ -157,7 +162,7 @@ export default function VisaInfo() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      {isEnglish ? <NavigationEn /> : <Navbar />}
       
       <main className="pt-24 pb-16">
         {/* Header */}
@@ -165,13 +170,15 @@ export default function VisaInfo() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
               <Globe className="w-4 h-4" />
-              <span>美国工作签证指南</span>
+              <span>{isEnglish ? 'US work visa guide' : '美国工作签证指南'}</span>
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold text-foreground mb-4">
-              签证资讯
+              {isEnglish ? 'Visa Information' : '签证资讯'}
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              全面了解美国工作签证类型、申请流程和注意事项，助你顺利开启美国职业生涯
+              {isEnglish
+                ? 'Understand major US work visa types, application process and key considerations for your career.'
+                : '全面了解美国工作签证类型、申请流程和注意事项，助你顺利开启美国职业生涯'}
             </p>
           </div>
         </div>
@@ -181,7 +188,7 @@ export default function VisaInfo() {
           <div className="relative max-w-xl mx-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input
-              placeholder="搜索签证类型..."
+              placeholder={isEnglish ? 'Search visa types…' : '搜索签证类型...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-12 h-12 text-lg"
@@ -195,15 +202,15 @@ export default function VisaInfo() {
             <TabsList className="mb-6">
               <TabsTrigger value="work" className="gap-2">
                 <Briefcase className="w-4 h-4" />
-                工作签证
+                {isEnglish ? 'Work visas' : '工作签证'}
               </TabsTrigger>
               <TabsTrigger value="student" className="gap-2">
                 <GraduationCap className="w-4 h-4" />
-                学生签证
+                {isEnglish ? 'Student visas' : '学生签证'}
               </TabsTrigger>
               <TabsTrigger value="timeline" className="gap-2">
                 <Clock className="w-4 h-4" />
-                申请流程
+                {isEnglish ? 'Application timeline' : '申请流程'}
               </TabsTrigger>
             </TabsList>
 
@@ -247,7 +254,7 @@ export default function VisaInfo() {
                         <div>
                           <h4 className="font-medium mb-3 flex items-center gap-2">
                             <CheckCircle className="w-4 h-4 text-green-500" />
-                            申请要求
+                            {isEnglish ? 'Requirements' : '申请要求'}
                           </h4>
                           <ul className="space-y-2">
                             {visa.requirements.map((req, i) => (
@@ -263,7 +270,7 @@ export default function VisaInfo() {
                         <div>
                           <h4 className="font-medium mb-3 flex items-center gap-2">
                             <Briefcase className="w-4 h-4 text-primary" />
-                            适用职业
+                            {isEnglish ? 'Eligible occupations' : '适用职业'}
                           </h4>
                           <div className="flex flex-wrap gap-2">
                             {visa.eligible.map((job) => (
@@ -274,7 +281,7 @@ export default function VisaInfo() {
                         <div>
                           <h4 className="font-medium mb-3 flex items-center gap-2">
                             <CheckCircle className="w-4 h-4 text-green-500" />
-                            优势
+                            {isEnglish ? 'Pros' : '优势'}
                           </h4>
                           <ul className="space-y-1">
                             {visa.pros.map((pro, i) => (
@@ -288,7 +295,7 @@ export default function VisaInfo() {
                         <div>
                           <h4 className="font-medium mb-3 flex items-center gap-2">
                             <AlertCircle className="w-4 h-4 text-amber-500" />
-                            限制
+                            {isEnglish ? 'Cons / limitations' : '限制'}
                           </h4>
                           <ul className="space-y-1">
                             {visa.cons.map((con, i) => (
@@ -303,11 +310,11 @@ export default function VisaInfo() {
                       <div className="flex gap-3 mt-6">
                         <Button variant="outline" size="sm" className="gap-2">
                           <ExternalLink className="w-4 h-4" />
-                          官方信息
+                          {isEnglish ? 'Official info' : '官方信息'}
                         </Button>
                         <Button variant="outline" size="sm" className="gap-2">
                           <Download className="w-4 h-4" />
-                          下载指南
+                          {isEnglish ? 'Download guide' : '下载指南'}
                         </Button>
                       </div>
                     </div>
@@ -322,22 +329,26 @@ export default function VisaInfo() {
                   <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
                     <GraduationCap className="w-6 h-6 text-primary" />
                   </div>
-                  <h3 className="font-semibold text-lg mb-2">F-1 学生签证</h3>
+                  <h3 className="font-semibold text-lg mb-2">
+                    {isEnglish ? 'F-1 Student Visa' : 'F-1 学生签证'}
+                  </h3>
                   <p className="text-muted-foreground text-sm mb-4">
-                    最常见的美国学生签证，允许全日制学习并在毕业后申请OPT工作许可。
+                    {isEnglish
+                      ? 'The most common US student visa, allowing full-time study and OPT after graduation.'
+                      : '最常见的美国学生签证，允许全日制学习并在毕业后申请OPT工作许可。'}
                   </p>
                   <ul className="space-y-2 text-sm">
                     <li className="flex items-center gap-2">
                       <CheckCircle className="w-4 h-4 text-green-500" />
-                      全日制学习许可
+                      {isEnglish ? 'Permission for full-time study' : '全日制学习许可'}
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle className="w-4 h-4 text-green-500" />
-                      校内工作许可
+                      {isEnglish ? 'On-campus work authorization' : '校内工作许可'}
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle className="w-4 h-4 text-green-500" />
-                      毕业后OPT机会
+                      {isEnglish ? 'Eligibility for OPT after graduation' : '毕业后OPT机会'}
                     </li>
                   </ul>
                 </div>
@@ -347,16 +358,22 @@ export default function VisaInfo() {
                   </div>
                   <h3 className="font-semibold text-lg mb-2">OPT / STEM OPT</h3>
                   <p className="text-muted-foreground text-sm mb-4">
-                    F-1学生毕业后在美国工作的许可，STEM专业可延长至3年。
+                    {isEnglish
+                      ? 'Work authorization for F-1 students after graduation; STEM fields can extend to 3 years.'
+                      : 'F-1学生毕业后在美国工作的许可，STEM专业可延长至3年。'}
                   </p>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-muted rounded-lg p-3 text-center">
                       <p className="text-2xl font-bold text-primary">12</p>
-                      <p className="text-xs text-muted-foreground">个月 (普通)</p>
+                      <p className="text-xs text-muted-foreground">
+                        {isEnglish ? 'months (regular)' : '个月 (普通)'}
+                      </p>
                     </div>
                     <div className="bg-muted rounded-lg p-3 text-center">
                       <p className="text-2xl font-bold text-primary">36</p>
-                      <p className="text-xs text-muted-foreground">个月 (STEM)</p>
+                      <p className="text-xs text-muted-foreground">
+                        {isEnglish ? 'months (STEM)' : '个月 (STEM)'}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -365,7 +382,9 @@ export default function VisaInfo() {
 
             <TabsContent value="timeline" className="space-y-6">
               <div className="bg-card rounded-xl border border-border p-8">
-                <h3 className="font-semibold text-lg mb-8">H-1B 签证申请流程</h3>
+                <h3 className="font-semibold text-lg mb-8">
+                  {isEnglish ? 'H-1B Application Timeline' : 'H-1B 签证申请流程'}
+                </h3>
                 <div className="space-y-6">
                   {timelineSteps.map((step, index) => (
                     <div key={step.step} className="flex gap-4">
@@ -394,7 +413,9 @@ export default function VisaInfo() {
 
         {/* Resources */}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <h2 className="text-2xl font-bold mb-6">有用资源</h2>
+          <h2 className="text-2xl font-bold mb-6">
+            {isEnglish ? 'Useful resources' : '有用资源'}
+          </h2>
           <div className="grid md:grid-cols-3 gap-4">
             <a 
               href="https://www.uscis.gov" 
@@ -406,8 +427,12 @@ export default function VisaInfo() {
                 <Globe className="w-8 h-8 text-primary" />
                 <ExternalLink className="w-4 h-4 text-muted-foreground" />
               </div>
-              <h3 className="font-semibold mb-1">USCIS 官网</h3>
-              <p className="text-sm text-muted-foreground">美国公民及移民服务局</p>
+              <h3 className="font-semibold mb-1">
+                {isEnglish ? 'USCIS Official Site' : 'USCIS 官网'}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {isEnglish ? 'US Citizenship and Immigration Services' : '美国公民及移民服务局'}
+              </p>
             </a>
             <a 
               href="https://travel.state.gov" 
@@ -419,21 +444,29 @@ export default function VisaInfo() {
                 <FileText className="w-8 h-8 text-primary" />
                 <ExternalLink className="w-4 h-4 text-muted-foreground" />
               </div>
-              <h3 className="font-semibold mb-1">美国国务院</h3>
-              <p className="text-sm text-muted-foreground">签证申请和面试信息</p>
+              <h3 className="font-semibold mb-1">
+                {isEnglish ? 'US Department of State' : '美国国务院'}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {isEnglish ? 'Visa application and interview information' : '签证申请和面试信息'}
+              </p>
             </a>
             <div className="bg-card rounded-xl border border-border p-6">
               <div className="flex items-center justify-between mb-4">
                 <Calendar className="w-8 h-8 text-primary" />
               </div>
-              <h3 className="font-semibold mb-1">H-1B 抽签日历</h3>
-              <p className="text-sm text-muted-foreground">每年3月开放注册</p>
+              <h3 className="font-semibold mb-1">
+                {isEnglish ? 'H-1B Lottery Calendar' : 'H-1B 抽签日历'}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {isEnglish ? 'Registration typically opens in March each year' : '每年3月开放注册'}
+              </p>
             </div>
           </div>
         </div>
       </main>
       
-      <Footer />
+      {isEnglish ? <FooterEn /> : <Footer />}
     </div>
   );
 }

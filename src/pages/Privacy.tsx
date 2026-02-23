@@ -1,6 +1,7 @@
 import { Shield, Lock, Eye, FileText, User, Globe } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { useSiteConfig } from '@/hooks/useSiteConfig';
 
 const sections = [
   {
@@ -33,18 +34,20 @@ const sections = [
   },
   {
     icon: Shield,
-    title: '信息保护',
+    title: '信息保护与合规',
     content: `我们采取多种安全措施来保护您的信息：
-
+        
 1. 数据加密：所有敏感数据在传输和存储过程中都使用行业标准的加密技术。
-
-2. 访问控制：只有经过授权的人员才能访问您的个人信息。
-
+        
+2. 访问控制：只有经过授权的人员才能访问您的个人信息，并采用最小权限原则。
+        
 3. 安全审计：我们定期进行安全审计和漏洞扫描，确保系统安全。
-
+        
 4. 数据备份：我们定期备份数据，防止数据丢失。
+        
+5. 隐私合规：我们的服务在设计上参考并力求符合 GDPR、CCPA 等国际隐私保护标准。
 
-5. 合规认证：我们的服务符合 GDPR、CCPA 等国际隐私保护标准。`,
+6. AI 训练：除非获得您明确授权，我们不会将您的个人简历内容用于任何通用 AI 模型训练，仅用于向您本人提供服务。`,
   },
   {
     icon: User,
@@ -94,19 +97,22 @@ const sections = [
 ];
 
 export default function Privacy() {
+  const { config } = useSiteConfig();
+  const supportEmail = config.supportEmail || 'support@evalshare.com';
+
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
       
       <main className="pt-24 pb-16">
         {/* Hero Section */}
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 py-16">
+        <div className="bg-gradient-to-br from-amber-50 to-orange-50/60 py-16">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 text-blue-700 text-sm font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-orange/10 text-brand-orange text-sm font-medium mb-6">
               <Shield className="w-4 h-4" />
               <span>隐私政策</span>
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
               隐私政策
             </h1>
             <p className="text-lg text-gray-600">
@@ -133,8 +139,8 @@ export default function Privacy() {
             {sections.map((section, index) => (
               <div key={index} className="scroll-mt-24" id={`section-${index}`}>
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                    <section.icon className="w-5 h-5 text-blue-600" />
+                  <div className="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center">
+                    <section.icon className="w-5 h-5 text-brand-orange" />
                   </div>
                   <h2 className="text-2xl font-bold text-foreground">{section.title}</h2>
                 </div>
@@ -145,7 +151,7 @@ export default function Privacy() {
                         <ul className="space-y-2">
                           {paragraph.split('\n').map((item, iIndex) => (
                             <li key={iIndex} className="flex items-start gap-2 text-gray-600">
-                              <span className="text-blue-600 font-medium">{item.split('.')[0]}.</span>
+                              <span className="text-brand-orange font-medium">{item.split('.')[0]}.</span>
                               <span>{item.substring(item.indexOf('.') + 1).trim()}</span>
                             </li>
                           ))}
@@ -170,10 +176,10 @@ export default function Privacy() {
             </p>
             <div className="flex justify-center gap-4">
               <a
-                href="mailto:privacy@resumeai.com"
-                className="px-6 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
+                href={`mailto:${supportEmail}`}
+                className="px-6 py-3 bg-brand-orange text-white rounded-xl font-medium hover:bg-brand-orange/90 transition-colors"
               >
-                privacy@resumeai.com
+                {supportEmail}
               </a>
             </div>
           </div>

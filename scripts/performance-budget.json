@@ -1,0 +1,76 @@
+{
+  "$schema": "./performance-budget-schema.json",
+  "name": "App Performance Budget",
+  "version": "1.0.0",
+  "description": "Performance budget configuration for the application build",
+  "budgets": {
+    "javascript": {
+      "name": "JavaScript",
+      "description": "Total JavaScript bundle size (gzip)",
+      "limit": 1200000,
+      "unit": "bytes",
+      "gzip": true,
+      "severity": "error",
+      "patterns": ["**/*.js", "**/*.mjs"]
+    },
+    "css": {
+      "name": "CSS",
+      "description": "Total CSS bundle size (gzip)",
+      "limit": 102400,
+      "unit": "bytes",
+      "gzip": true,
+      "severity": "error",
+      "patterns": ["**/*.css"]
+    },
+    "images": {
+      "name": "Images",
+      "description": "Individual image file size limit",
+      "limit": 204800,
+      "unit": "bytes",
+      "gzip": false,
+      "severity": "warning",
+      "patterns": ["**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.svg", "**/*.webp"]
+    },
+    "total": {
+      "name": "Total",
+      "description": "Total build output size (gzip)",
+      "limit": 2097152,
+      "unit": "bytes",
+      "gzip": true,
+      "severity": "error",
+      "patterns": ["**/*"]
+    },
+    "chunks": {
+      "name": "Individual Chunks",
+      "description": "Maximum size for individual JS chunks (gzip)",
+      "limit": 250000,
+      "unit": "bytes",
+      "gzip": true,
+      "severity": "warning",
+      "patterns": ["**/*.js"]
+    },
+    "fonts": {
+      "name": "Fonts",
+      "description": "Individual font file size limit",
+      "limit": 100000,
+      "unit": "bytes",
+      "gzip": false,
+      "severity": "warning",
+      "patterns": ["**/*.woff2", "**/*.woff", "**/*.ttf", "**/*.otf", "**/*.eot"]
+    }
+  },
+  "options": {
+    "buildDir": "./dist",
+    "excludePatterns": [
+      "**/*.map",
+      "**/*.html",
+      "**/assets.json",
+      "**/*.txt",
+      "**/stats.html",
+      "**/stats.json"
+    ],
+    "failOnError": true,
+    "showDetails": true,
+    "generateReport": true
+  }
+}

@@ -10,6 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import NavigationEn from '@/components/NavigationEn';
+import FooterEn from '@/components/FooterEn';
+import { useLocation } from 'react-router-dom';
 
 interface InterviewQuestion {
   id: string;
@@ -93,6 +96,8 @@ const questions: InterviewQuestion[] = [
 ];
 
 export default function InterviewPrep() {
+  const location = useLocation();
+  const isEnglish = location.pathname.startsWith('/en');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [expandedQuestions, setExpandedQuestions] = useState<string[]>([]);
@@ -138,7 +143,7 @@ export default function InterviewPrep() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
+      {isEnglish ? <NavigationEn /> : <Navbar />}
       
       <main className="pt-24 pb-16">
         {/* Header */}
@@ -146,13 +151,15 @@ export default function InterviewPrep() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
               <BookOpen className="w-4 h-4" />
-              <span>面试准备资源</span>
+              <span>{isEnglish ? 'Interview preparation resources' : '面试准备资源'}</span>
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold text-foreground mb-4">
-              面试题库
+              {isEnglish ? 'Interview Question Bank' : '面试题库'}
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              500+ 精选面试问题与答案，涵盖行为面试、技术面试、系统设计等各类题型
+              {isEnglish
+                ? '500+ curated questions and answers covering behavioral, technical and system design interviews.'
+                : '500+ 精选面试问题与答案，涵盖行为面试、技术面试、系统设计等各类题型'}
             </p>
           </div>
         </div>
@@ -190,7 +197,7 @@ export default function InterviewPrep() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="搜索面试问题..."
+                placeholder={isEnglish ? 'Search interview questions...' : '搜索面试问题...'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -198,7 +205,7 @@ export default function InterviewPrep() {
             </div>
             <Button variant="outline" className="gap-2">
               <Filter className="w-4 h-4" />
-              筛选
+              {isEnglish ? 'Filter' : '筛选'}
             </Button>
           </div>
         </div>
@@ -207,9 +214,15 @@ export default function InterviewPrep() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <Tabs defaultValue="all" className="w-full">
             <TabsList className="mb-6">
-              <TabsTrigger value="all">全部问题</TabsTrigger>
-              <TabsTrigger value="bookmarked">我的收藏</TabsTrigger>
-              <TabsTrigger value="popular">热门问题</TabsTrigger>
+              <TabsTrigger value="all">
+                {isEnglish ? 'All questions' : '全部问题'}
+              </TabsTrigger>
+              <TabsTrigger value="bookmarked">
+                {isEnglish ? 'Bookmarked' : '我的收藏'}
+              </TabsTrigger>
+              <TabsTrigger value="popular">
+                {isEnglish ? 'Popular' : '热门问题'}
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="all" className="space-y-4">
@@ -223,10 +236,24 @@ export default function InterviewPrep() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
                           <Badge className={getDifficultyColor(q.difficulty)}>
-                            {q.difficulty.toUpperCase()}
+                            {isEnglish
+                              ? q.difficulty === 'easy'
+                                ? 'EASY'
+                                : q.difficulty === 'medium'
+                                ? 'MEDIUM'
+                                : 'HARD'
+                              : q.difficulty.toUpperCase()}
                           </Badge>
                           <Badge variant="secondary">
-                            {categories.find(c => c.id === q.category)?.name}
+                            {isEnglish
+                              ? categories.find(c => c.id === q.category)?.id === 'behavioral'
+                                ? 'Behavioral'
+                                : categories.find(c => c.id === q.category)?.id === 'technical'
+                                ? 'Technical'
+                                : categories.find(c => c.id === q.category)?.id === 'system-design'
+                                ? 'System Design'
+                                : 'HR Interview'
+                              : categories.find(c => c.id === q.category)?.name}
                           </Badge>
                         </div>
                         <h3 className="text-lg font-medium">{q.question}</h3>
@@ -260,14 +287,14 @@ export default function InterviewPrep() {
                         <div className="bg-muted rounded-lg p-4 mb-4">
                           <h4 className="font-medium mb-2 flex items-center gap-2">
                             <CheckCircle className="w-4 h-4 text-green-500" />
-                            参考答案
+                            {isEnglish ? 'Sample answer' : '参考答案'}
                           </h4>
                           <p className="text-muted-foreground">{q.answer}</p>
                         </div>
                         <div>
                           <h4 className="font-medium mb-2 flex items-center gap-2">
                             <Lightbulb className="w-4 h-4 text-yellow-500" />
-                            答题技巧
+                            {isEnglish ? 'Answer tips' : '答题技巧'}
                           </h4>
                           <ul className="space-y-2">
                             {q.tips.map((tip, index) => (
@@ -303,12 +330,12 @@ export default function InterviewPrep() {
                         {expandedQuestions.includes(q.id) ? (
                           <>
                             <ChevronUp className="w-4 h-4" />
-                            收起
+                            {isEnglish ? 'Collapse' : '收起'}
                           </>
                         ) : (
                           <>
                             <ChevronDown className="w-4 h-4" />
-                            查看答案
+                            {isEnglish ? 'View answer' : '查看答案'}
                           </>
                         )}
                       </Button>
@@ -330,10 +357,24 @@ export default function InterviewPrep() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
                           <Badge className={getDifficultyColor(q.difficulty)}>
-                            {q.difficulty.toUpperCase()}
+                            {isEnglish
+                              ? q.difficulty === 'easy'
+                                ? 'EASY'
+                                : q.difficulty === 'medium'
+                                ? 'MEDIUM'
+                                : 'HARD'
+                              : q.difficulty.toUpperCase()}
                           </Badge>
                           <Badge variant="secondary">
-                            {categories.find(c => c.id === q.category)?.name}
+                            {isEnglish
+                              ? categories.find(c => c.id === q.category)?.id === 'behavioral'
+                                ? 'Behavioral'
+                                : categories.find(c => c.id === q.category)?.id === 'technical'
+                                ? 'Technical'
+                                : categories.find(c => c.id === q.category)?.id === 'system-design'
+                                ? 'System Design'
+                                : 'HR Interview'
+                              : categories.find(c => c.id === q.category)?.name}
                           </Badge>
                         </div>
                         <h3 className="text-lg font-medium">{q.question}</h3>
@@ -351,7 +392,13 @@ export default function InterviewPrep() {
                       onClick={() => toggleExpand(q.id)}
                       className="mt-4 gap-1"
                     >
-                      {expandedQuestions.includes(q.id) ? '收起' : '查看答案'}
+                      {expandedQuestions.includes(q.id)
+                        ? isEnglish
+                          ? 'Collapse'
+                          : '收起'
+                        : isEnglish
+                        ? 'View answer'
+                        : '查看答案'}
                       {expandedQuestions.includes(q.id) ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </Button>
                     {expandedQuestions.includes(q.id) && (
@@ -373,7 +420,9 @@ export default function InterviewPrep() {
                   <div className="p-6">
                     <div className="flex items-center gap-2 mb-2">
                       <Star className="w-4 h-4 text-yellow-500 fill-current" />
-                      <span className="text-sm text-muted-foreground">{q.likes} 赞</span>
+                      <span className="text-sm text-muted-foreground">
+                        {isEnglish ? `${q.likes} likes` : `${q.likes} 赞`}
+                      </span>
                     </div>
                     <h3 className="text-lg font-medium">{q.question}</h3>
                     <Button 
@@ -382,7 +431,13 @@ export default function InterviewPrep() {
                       onClick={() => toggleExpand(q.id)}
                       className="mt-4 gap-1"
                     >
-                      {expandedQuestions.includes(q.id) ? '收起' : '查看答案'}
+                      {expandedQuestions.includes(q.id)
+                        ? isEnglish
+                          ? 'Collapse'
+                          : '收起'
+                        : isEnglish
+                        ? 'View answer'
+                        : '查看答案'}
                     </Button>
                   </div>
                 </div>
@@ -394,25 +449,29 @@ export default function InterviewPrep() {
         {/* CTA */}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl p-8 text-center border border-primary/20">
-            <h2 className="text-2xl font-bold mb-4">想要更多练习？</h2>
+            <h2 className="text-2xl font-bold mb-4">
+              {isEnglish ? 'Want more practice?' : '想要更多练习？'}
+            </h2>
             <p className="text-muted-foreground mb-6 max-w-lg mx-auto">
-              使用我们的AI面试模拟器，获得实时反馈和个性化建议
+              {isEnglish
+                ? 'Use our AI mock interview to get real-time feedback and personalized suggestions.'
+                : '使用我们的AI面试模拟器，获得实时反馈和个性化建议'}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button className="bg-primary hover:bg-primary/90 gap-2">
                 <Play className="w-4 h-4" />
-                开始模拟面试
+                {isEnglish ? 'Start mock interview' : '开始模拟面试'}
               </Button>
               <Button variant="outline" className="gap-2">
                 <Share2 className="w-4 h-4" />
-                分享给朋友
+                {isEnglish ? 'Share with friends' : '分享给朋友'}
               </Button>
             </div>
           </div>
         </div>
       </main>
       
-      <Footer />
+      {isEnglish ? <FooterEn /> : <Footer />}
     </div>
   );
 }

@@ -1,0 +1,83 @@
+{
+  "name": "EvalShare - AI 简历与求职工具平台",
+  "short_name": "EvalShare",
+  "description": "AI 加持的简历与求职助手，提供 ATS 检测、简历优化和面试准备等功能",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "productivity", "education"],
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "ATS 检测",
+      "short_name": "ATS",
+      "description": "快速检测简历 ATS 兼容性",
+      "url": "/ats-checker",
+      "icons": [{ "src": "/icons/ats-icon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "简历编辑",
+      "short_name": "编辑",
+      "description": "编辑和优化你的简历",
+      "url": "/resume-editor",
+      "icons": [{ "src": "/icons/editor-icon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "AI 面试",
+      "short_name": "面试",
+      "description": "AI 模拟面试练习",
+      "url": "/ai-interview",
+      "icons": [{ "src": "/icons/interview-icon.png", "sizes": "96x96" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "首页"
+    },
+    {
+      "src": "/screenshots/ats-checker.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "ATS 检测"
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

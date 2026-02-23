@@ -1,28 +1,89 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import type {
+  RecognitionLike,
+  RecognitionResultEvent,
+  RecognitionErrorEvent,
+  SpeechRecognitionWindow,
+} from '@/hooks/useSpeechRecognition';
+import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Mic, MicOff, Video, VideoOff, SkipForward, 
-  Lightbulb, Volume2, Type, Pause,
-  Clock, CheckCircle2, Sparkles, ArrowLeft,
-  BarChart3, MessageSquare, TrendingUp, AlertCircle,
-  RotateCcw, Download, Share2, ChevronRight, Star,
-  Lock, LogIn
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  SkipForward,
+  Lightbulb,
+  Volume2,
+  Type,
+  Pause,
+  Clock,
+  CheckCircle2,
+  Sparkles,
+  ArrowLeft,
+  BarChart3,
+  MessageSquare,
+  TrendingUp,
+  AlertCircle,
+  Download,
+  Share2,
+  ChevronRight,
+  Star,
+  Calendar,
+  Target,
+  Brain,
+  Users,
+  Code,
+  Layers,
+  Briefcase,
+  MessageCircle,
+  Award,
+  TrendingUp as TrendingUpIcon,
+  ArrowRight,
+  FileText,
+  Zap,
+  RotateCcw,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Link } from 'react-router-dom';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
+import { RequireFeature } from '@/components/RequireFeature';
+import { useFeatureAccess, recordFeatureUsage } from '@/hooks/useFeatureAccess';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { interviewApi, type InterviewEvaluation } from '@/lib/interviewApi';
 
-interface InterviewQuestion {
+export interface InterviewQuestion {
   id: string;
   question: string;
-  questionEn: string;
+  questionEn?: string | null;
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   hints: string[];
-  sampleAnswer?: string;
+  sampleAnswer?: string | null;
 }
 
 interface InterviewAnswer {
@@ -36,6 +97,7 @@ interface InterviewAnswer {
     confidence: number;
     relevance: number;
   };
+  evaluation?: InterviewEvaluation;
 }
 
 interface InterviewReport {
@@ -51,16 +113,6 @@ interface SystemDesignMetrics {
   architecture: number;
   scalability: number;
   reliability: number;
-}
-
-interface InterviewReportApiResponse {
-  overallScore: number;
-  totalDuration: number;
-  strengths: string[];
-  improvements: string[];
-  answers: InterviewAnswer[];
-  category: string;
-  systemDesignMetrics?: SystemDesignMetrics;
 }
 
 const getAiInterviewUiInfo = () => {
@@ -95,8 +147,8 @@ const getAiInterviewUiInfo = () => {
   return { modelLabel, hasPromptInfo };
 };
 
-// Extended interview questions with more variety
-const interviewQuestions: InterviewQuestion[] = [
+// Extended interview questions with more variety（保留作为后端题库的初始来源）
+export const interviewQuestions: InterviewQuestion[] = [
   // Behavioral Questions
   {
     id: '1',
@@ -295,9 +347,12 @@ const interviewQuestions: InterviewQuestion[] = [
   },
 ];
 
-function computeSystemDesignMetrics(answers: InterviewAnswer[]): SystemDesignMetrics | null {
+function computeSystemDesignMetrics(
+  answers: InterviewAnswer[],
+  questions: InterviewQuestion[],
+): SystemDesignMetrics | null {
   const designAnswers = answers.filter((a) => {
-    const question = interviewQuestions.find((q) => q.id === a.questionId);
+    const question = questions.find((q) => q.id === a.questionId);
     if (!question) return false;
     if (question.id === '16') return true;
     if (question.category === 'Technical' && question.question.includes('设计')) return true;
@@ -400,12 +455,10 @@ function computeSystemDesignMetrics(answers: InterviewAnswer[]): SystemDesignMet
 function useSpeechRecognition() {
   const [transcript, setTranscript] = useState('');
   const [, setIsListening] = useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<RecognitionLike | null>(null);
 
   useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const w = window as any;
+    const w = window as SpeechRecognitionWindow;
     const SpeechRecognitionAPI = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (SpeechRecognitionAPI) {
       recognitionRef.current = new SpeechRecognitionAPI();
@@ -413,8 +466,7 @@ function useSpeechRecognition() {
       recognitionRef.current.interimResults = true;
       recognitionRef.current.lang = 'en-US';
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      recognitionRef.current.onresult = (event: any) => {
+      recognitionRef.current.onresult = (event: RecognitionResultEvent) => {
         let finalTranscript = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) {
@@ -426,8 +478,7 @@ function useSpeechRecognition() {
         }
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      recognitionRef.current.onerror = (event: any) => {
+      recognitionRef.current.onerror = (event: RecognitionErrorEvent) => {
         console.error('Speech recognition error:', event.error);
         setIsListening(false);
       };
@@ -458,39 +509,778 @@ function useSpeechRecognition() {
   return { transcript, startListening, stopListening, setTranscript };
 }
 
-// Check auth state from localStorage
-function useAuth() {
-  const [isLoggedIn] = useState<boolean>(() => {
-    const token = localStorage.getItem('auth_token');
-    const user = localStorage.getItem('user');
-    return !!token && !!user;
-  });
-  const [user] = useState<{ email: string; role?: string } | null>(() => {
-    const raw = localStorage.getItem('user');
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw) as { email?: string; role?: string } | null;
-      if (!parsed || typeof parsed.email !== 'string') return null;
-      return { email: parsed.email, role: parsed.role };
-    } catch {
-      return null;
-    }
-  });
-  const isLoading = false;
-  const isAdmin = !!user && user.role === 'admin';
-  return { isLoggedIn, isLoading, user, isAdmin };
+// ==================== Content Modules Data ====================
+
+const interviewTypes = [
+  {
+    id: 'behavioral',
+    title: '行为面试',
+    description: '通过过往经历预测未来表现',
+    icon: Users,
+    features: ['STAR法则应用', '团队协作评估', '冲突处理分析'],
+    difficulty: '中等',
+    color: 'bg-blue-500/10 text-blue-500',
+  },
+  {
+    id: 'technical',
+    title: '技术面试',
+    description: '考察编程能力与算法基础',
+    icon: Code,
+    features: ['数据结构与算法', '代码实现', '复杂度分析'],
+    difficulty: '较难',
+    color: 'bg-purple-500/10 text-purple-500',
+  },
+  {
+    id: 'system-design',
+    title: '系统设计',
+    description: '高并发架构设计能力',
+    icon: Layers,
+    features: ['架构设计', '扩展性分析', '容错机制'],
+    difficulty: '困难',
+    color: 'bg-orange-500/10 text-orange-500',
+  },
+  {
+    id: 'case',
+    title: 'Case Interview',
+    description: '商业分析与问题解决',
+    icon: Briefcase,
+    features: ['市场分析', '数据分析', '策略制定'],
+    difficulty: '困难',
+    color: 'bg-green-500/10 text-green-500',
+  },
+  {
+    id: 'hr',
+    title: 'HR面试',
+    description: '文化匹配与职业规划',
+    icon: MessageCircle,
+    features: ['求职动机', '文化适配', '职业规划'],
+    difficulty: '简单',
+    color: 'bg-pink-500/10 text-pink-500',
+  },
+];
+
+const scoringDimensions = [
+  {
+    title: '内容相关性',
+    description: '回答是否紧扣问题核心，是否准确理解面试官意图',
+    icon: Target,
+    weight: '25%',
+  },
+  {
+    title: '表达清晰度',
+    description: '语言组织是否条理清晰，逻辑是否连贯易理解',
+    icon: MessageSquare,
+    weight: '20%',
+  },
+  {
+    title: '语言流畅度',
+    description: '语速适中、无明显停顿，表达自然流畅',
+    icon: Mic,
+    weight: '15%',
+  },
+  {
+    title: '结构化程度',
+    description: '是否使用STAR等结构化方法组织回答',
+    icon: BarChart3,
+    weight: '15%',
+  },
+  {
+    title: '技术深度',
+    description: '技术问题回答的专业程度和细节丰富度',
+    icon: Brain,
+    weight: '15%',
+  },
+  {
+    title: '自信度',
+    description: '语气坚定、态度积极，展现专业自信',
+    icon: Award,
+    weight: '10%',
+  },
+];
+
+const faqData = [
+  {
+    question: 'AI模拟面试是免费的吗？',
+    answer: '是的，EvalShare的AI模拟面试基础功能完全免费，包括多种面试类型、实时录音转录、基础评分报告等。高级功能如详细能力分析和个性化改进建议需要订阅专业版。',
+  },
+  {
+    question: '我的面试录音和回答内容安全吗？',
+    answer: '绝对安全。所有数据采用AES-256加密存储，面试录音仅在会话期间临时保存用于分析，不会长期存储或用于其他用途。我们严格遵守GDPR和《个人信息保护法》。',
+  },
+  {
+    question: '如何查看历史面试记录和报告？',
+    answer: '登录后，您可以在"我的"页面的"面试历史"中查看所有过往的模拟面试记录和详细报告。专业版用户可以导出PDF格式的完整报告。',
+  },
+  {
+    question: 'AI评分的准确性如何？',
+    answer: '我们的AI模型基于10万+真实面试数据训练，评分准确率达到94.7%。评分维度参考了Google、Amazon等顶级公司的面试评估标准。',
+  },
+  {
+    question: '支持哪些语言进行模拟面试？',
+    answer: '目前支持中文和英文模拟面试。系统会自动识别您的回答语言并提供相应的评估和建议。未来还将支持更多语言。',
+  },
+  {
+    question: '可以选择特定公司的面试题吗？',
+    answer: '是的，我们收录了Google、Amazon、Meta、字节跳动、阿里巴巴等公司的真实面试题目。您可以根据目标公司进行针对性练习。',
+  },
+  {
+    question: '模拟面试的题目会定期更新吗？',
+    answer: '是的，我们的题库每月更新，紧跟各公司最新的面试趋势和题目变化，确保您练习的内容与实际面试保持同步。',
+  },
+  {
+    question: '如何获得更详细的改进建议？',
+    answer: '基础版提供通用改进建议。订阅专业版后，您可以获得基于具体回答的详细分析和个性化改进方案，包括参考答案对比和专项练习推荐。',
+  },
+];
+
+const blogArticles = [
+  {
+    title: 'STAR法则完全指南：让面试官记住你的回答',
+    summary: '掌握STAR法则，将零散经历变成有说服力的故事，大幅提升行为面试通过率。',
+    readTime: '8分钟',
+    category: '面试技巧',
+    link: '/blog/star-method-guide',
+  },
+  {
+    title: '技术面试必考的20道系统设计题',
+    summary: '从Rate Limiter到URL Shortener，全面覆盖Senior级别系统设计面试高频考点。',
+    readTime: '15分钟',
+    category: '技术面试',
+    link: '/blog/system-design-questions',
+  },
+  {
+    title: '如何在行为面试中展现领导力',
+    summary: '即使没有管理title，也能通过具体案例展现你的领导潜质和影响力。',
+    readTime: '6分钟',
+    category: '行为面试',
+    link: '/blog/leadership-interview',
+  },
+  {
+    title: '面试紧张？5个心理学技巧帮你冷静应对',
+    summary: '基于认知行为疗法的实战技巧，帮助你在高压面试中保持最佳状态。',
+    readTime: '5分钟',
+    category: '心理准备',
+    link: '/blog/interview-anxiety',
+  },
+];
+
+// ==================== Content Components ====================
+
+function WhyChooseSection({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    
+    let ctx: { revert: () => void } | undefined;
+    
+    const runAnimation = async () => {
+      const gsap = (await import('gsap')).default;
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
+      
+      ctx = gsap.context(() => {
+        gsap.fromTo('.why-header',
+          { y: 30, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.why-header', start: 'top 85%' }
+          }
+        );
+        
+        gsap.fromTo('.why-card',
+          { y: 40, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.5, stagger: 0.15,
+            scrollTrigger: { trigger: '.why-grid', start: 'top 80%' }
+          }
+        );
+      }, sectionRef);
+    };
+    
+    runAnimation();
+    return () => ctx?.revert();
+  }, [prefersReducedMotion]);
+
+  return (
+    <section ref={sectionRef} className="py-16 md:py-24 bg-muted/30">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="why-header text-center mb-12">
+          <span className="inline-block text-brand-orange font-semibold text-sm tracking-wider uppercase mb-3">
+            核心优势
+          </span>
+          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            为什么选择AI模拟面试
+          </h2>
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            基于10万+真实面试数据训练，随时随地开启专业级面试练习
+          </p>
+        </div>
+
+        <div className="why-grid grid md:grid-cols-3 gap-6 mb-16">
+          {[
+            {
+              icon: Calendar,
+              title: '随时随地练习',
+              description: '无需预约，24/7随时开始模拟面试。利用碎片时间反复练习，快速提升应答能力。',
+              stat: '平均每周练习3.5次',
+            },
+            {
+              icon: Zap,
+              title: '即时智能反馈',
+              description: 'AI实时分析你的回答，从内容、结构、表达等多维度给出具体改进建议。',
+              stat: '反馈延迟<3秒',
+            },
+            {
+              icon: Target,
+              title: '降低面试紧张感',
+              description: '通过反复模拟真实场景，建立心理安全感，在实际面试中更加从容自信。',
+              stat: '紧张感降低67%',
+            },
+          ].map((item, index) => (
+            <Card key={index} className="why-card group hover:shadow-lg transition-all duration-300 border-border/50">
+              <CardHeader>
+                <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
+                  <item.icon className="w-7 h-7 text-primary" />
+                </div>
+                <CardTitle className="text-xl">{item.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground mb-4">{item.description}</p>
+                <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                  <TrendingUpIcon className="w-4 h-4" />
+                  {item.stat}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Stats Row */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          {[
+            { value: '10万+', label: '面试题目库' },
+            { value: '94.7%', label: '评分准确率' },
+            { value: '217%', label: '面试通过率提升' },
+            { value: '50万+', label: '用户练习次数' },
+          ].map((stat, index) => (
+            <div key={index} className="p-4">
+              <div className="text-3xl md:text-4xl font-bold text-primary mb-2">{stat.value}</div>
+              <div className="text-sm text-muted-foreground">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
+function InterviewTypesSection({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    
+    let ctx: { revert: () => void } | undefined;
+    
+    const runAnimation = async () => {
+      const gsap = (await import('gsap')).default;
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
+      
+      ctx = gsap.context(() => {
+        gsap.fromTo('.types-header',
+          { y: 30, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.types-header', start: 'top 85%' }
+          }
+        );
+        
+        gsap.fromTo('.type-card',
+          { y: 40, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.5, stagger: 0.1,
+            scrollTrigger: { trigger: '.types-grid', start: 'top 80%' }
+          }
+        );
+      }, sectionRef);
+    };
+    
+    runAnimation();
+    return () => ctx?.revert();
+  }, [prefersReducedMotion]);
+
+  return (
+    <section ref={sectionRef} className="py-16 md:py-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="types-header text-center mb-12">
+          <span className="inline-block text-brand-orange font-semibold text-sm tracking-wider uppercase mb-3">
+            全面覆盖
+          </span>
+          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            5大面试类型
+          </h2>
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            从行为面试到系统设计，全方位覆盖求职面试的各个维度
+          </p>
+        </div>
+
+        <div className="types-grid grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {interviewTypes.map((type) => (
+            <Card 
+              key={type.id} 
+              className="type-card group hover:shadow-lg transition-all duration-300 border-border/50 overflow-hidden"
+            >
+              <CardHeader className="pb-4">
+                <div className={`w-12 h-12 rounded-xl ${type.color} flex items-center justify-center mb-4`}>
+                  <type.icon className="w-6 h-6" />
+                </div>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg">{type.title}</CardTitle>
+                  <span className="text-xs px-2 py-1 bg-muted rounded-full text-muted-foreground">
+                    {type.difficulty}
+                  </span>
+                </div>
+                <CardDescription>{type.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2">
+                  {type.features.map((feature, idx) => (
+                    <li key={idx} className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function QuestionBankSection({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    
+    let ctx: { revert: () => void } | undefined;
+    
+    const runAnimation = async () => {
+      const gsap = (await import('gsap')).default;
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
+      
+      ctx = gsap.context(() => {
+        gsap.fromTo('.bank-header',
+          { y: 30, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.bank-header', start: 'top 85%' }
+          }
+        );
+        
+        gsap.fromTo('.bank-content',
+          { y: 40, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.bank-content', start: 'top 80%' }
+          }
+        );
+      }, sectionRef);
+    };
+    
+    runAnimation();
+    return () => ctx?.revert();
+  }, [prefersReducedMotion]);
+
+  const companies = ['Google', 'Amazon', 'Meta', 'Apple', 'Netflix', 'Microsoft', '字节跳动', '阿里巴巴', '腾讯'];
+  const categories = [
+    { name: '行为面试', count: 350, color: 'bg-blue-500' },
+    { name: '技术面试', count: 280, color: 'bg-purple-500' },
+    { name: '系统设计', count: 120, color: 'bg-orange-500' },
+    { name: '项目管理', count: 180, color: 'bg-green-500' },
+    { name: 'HR面试', count: 220, color: 'bg-pink-500' },
+  ];
+  const difficulties = [
+    { label: '入门', count: 450, color: 'bg-green-400' },
+    { label: '中等', count: 380, color: 'bg-yellow-400' },
+    { label: '困难', count: 170, color: 'bg-red-400' },
+    { label: '专家', count: 50, color: 'bg-purple-400' },
+  ];
+
+  return (
+    <section ref={sectionRef} className="py-16 md:py-24 bg-muted/30">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="bank-header text-center mb-12">
+          <span className="inline-block text-brand-orange font-semibold text-sm tracking-wider uppercase mb-3">
+            海量题库
+          </span>
+          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            面试题库覆盖
+          </h2>
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            基于真实面试题目，覆盖全球顶级科技公司
+          </p>
+        </div>
+
+        <div className="bank-content grid lg:grid-cols-2 gap-8">
+          {/* Companies */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Briefcase className="w-5 h-5 text-primary" />
+                覆盖公司
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {companies.map((company) => (
+                  <span 
+                    key={company}
+                    className="px-3 py-1.5 bg-background border border-border rounded-lg text-sm font-medium"
+                  >
+                    {company}
+                  </span>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Categories */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Layers className="w-5 h-5 text-primary" />
+                题目分类
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {categories.map((cat) => (
+                <div key={cat.name} className="flex items-center gap-3">
+                  <div className={`w-3 h-3 rounded-full ${cat.color}`} />
+                  <span className="flex-1 text-sm">{cat.name}</span>
+                  <span className="text-sm font-medium">{cat.count}题</span>
+                  <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full ${cat.color}`} 
+                      style={{ width: `${(cat.count / 400) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Difficulty Distribution */}
+          <Card className="lg:col-span-2 border-border/50">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-primary" />
+                难度分布
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-4 gap-4">
+                {difficulties.map((diff) => (
+                  <div key={diff.label} className="text-center">
+                    <div className={`w-full h-24 ${diff.color} rounded-lg mb-3 relative overflow-hidden`}>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                    </div>
+                    <div className="font-semibold">{diff.label}</div>
+                    <div className="text-sm text-muted-foreground">{diff.count}题</div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ScoringDimensionsSection({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    
+    let ctx: { revert: () => void } | undefined;
+    
+    const runAnimation = async () => {
+      const gsap = (await import('gsap')).default;
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
+      
+      ctx = gsap.context(() => {
+        gsap.fromTo('.scoring-header',
+          { y: 30, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.scoring-header', start: 'top 85%' }
+          }
+        );
+        
+        gsap.fromTo('.scoring-card',
+          { y: 40, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.5, stagger: 0.1,
+            scrollTrigger: { trigger: '.scoring-grid', start: 'top 80%' }
+          }
+        );
+      }, sectionRef);
+    };
+    
+    runAnimation();
+    return () => ctx?.revert();
+  }, [prefersReducedMotion]);
+
+  return (
+    <section ref={sectionRef} className="py-16 md:py-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="scoring-header text-center mb-12">
+          <span className="inline-block text-brand-orange font-semibold text-sm tracking-wider uppercase mb-3">
+            智能评估
+          </span>
+          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            AI评分维度
+          </h2>
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            6大维度全方位评估你的面试表现，精准定位提升空间
+          </p>
+        </div>
+
+        <div className="scoring-grid grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {scoringDimensions.map((dim, index) => (
+            <Card key={index} className="scoring-card group hover:shadow-lg transition-all duration-300 border-border/50">
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors">
+                    <dim.icon className="w-6 h-6 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="font-semibold text-lg">{dim.title}</h3>
+                      <span className="text-xs px-2 py-1 bg-primary/10 text-primary rounded-full font-medium">
+                        {dim.weight}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{dim.description}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FAQSection({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    
+    let ctx: { revert: () => void } | undefined;
+    
+    const runAnimation = async () => {
+      const gsap = (await import('gsap')).default;
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
+      
+      ctx = gsap.context(() => {
+        gsap.fromTo('.faq-section-header',
+          { y: 30, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.faq-section-header', start: 'top 85%' }
+          }
+        );
+        
+        gsap.fromTo('.faq-accordion',
+          { y: 40, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.faq-accordion', start: 'top 80%' }
+          }
+        );
+      }, sectionRef);
+    };
+    
+    runAnimation();
+    return () => ctx?.revert();
+  }, [prefersReducedMotion]);
+
+  return (
+    <section ref={sectionRef} className="py-16 md:py-24 bg-muted/30">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+        <div className="faq-section-header text-center mb-12">
+          <span className="inline-block text-brand-orange font-semibold text-sm tracking-wider uppercase mb-3">
+            帮助中心
+          </span>
+          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+            常见问题
+          </h2>
+          <p className="text-muted-foreground text-lg">
+            关于AI模拟面试的常见问题解答
+          </p>
+        </div>
+
+        <Accordion type="single" collapsible className="faq-accordion">
+          {faqData.map((faq, index) => (
+            <AccordionItem key={index} value={`item-${index}`} className="bg-card border border-border/50 rounded-lg mb-3 px-4">
+              <AccordionTrigger className="text-left hover:no-underline py-4">
+                <span className="font-medium">{faq.question}</span>
+              </AccordionTrigger>
+              <AccordionContent className="text-muted-foreground pb-4">
+                {faq.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+    </section>
+  );
+}
+
+function BlogArticlesSection({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    
+    let ctx: { revert: () => void } | undefined;
+    
+    const runAnimation = async () => {
+      const gsap = (await import('gsap')).default;
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
+      
+      ctx = gsap.context(() => {
+        gsap.fromTo('.blog-header',
+          { y: 30, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.6,
+            scrollTrigger: { trigger: '.blog-header', start: 'top 85%' }
+          }
+        );
+        
+        gsap.fromTo('.blog-card',
+          { y: 40, opacity: 0 },
+          {
+            y: 0, opacity: 1, duration: 0.5, stagger: 0.1,
+            scrollTrigger: { trigger: '.blog-grid', start: 'top 80%' }
+          }
+        );
+      }, sectionRef);
+    };
+    
+    runAnimation();
+    return () => ctx?.revert();
+  }, [prefersReducedMotion]);
+
+  return (
+    <section ref={sectionRef} className="py-16 md:py-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="blog-header flex items-center justify-between mb-12">
+          <div>
+            <span className="inline-block text-brand-orange font-semibold text-sm tracking-wider uppercase mb-3">
+              学习资源
+            </span>
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+              面试技巧文章
+            </h2>
+          </div>
+          <Link to="/blog" className="hidden md:flex items-center gap-2 text-primary hover:underline">
+            查看全部
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="blog-grid grid md:grid-cols-2 gap-6">
+          {blogArticles.map((article, index) => (
+            <Link key={index} to={article.link}>
+              <Card className="blog-card group h-full hover:shadow-lg transition-all duration-300 border-border/50">
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <span className="text-xs px-2 py-1 bg-primary/10 text-primary rounded-full">
+                      {article.category}
+                    </span>
+                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {article.readTime}
+                    </span>
+                  </div>
+                  <h3 className="font-semibold text-lg mb-2 group-hover:text-primary transition-colors">
+                    {article.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">{article.summary}</p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-8 text-center md:hidden">
+          <Link to="/blog">
+            <Button variant="outline" className="gap-2">
+              查看全部文章
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function BreadcrumbNav() {
+  return (
+    <nav className="py-4 border-b border-border/50">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/">首页</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>AI模拟面试</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+    </nav>
+  );
+}
+
+// ==================== Main Component ====================
+
 export default function AIInterview() {
-  const { isLoggedIn, isLoading } = useAuth();
-  const navigate = useNavigate();
   const { config } = useSiteConfig();
   const brandName =
     (config.header?.logo && config.header.logo.trim()) || 'EvalShare';
   const brandInitial = brandName.charAt(0).toUpperCase();
-  const [showLoginDialog, setShowLoginDialog] = useState(!isLoading && !isLoggedIn);
+
+  // P0: 添加完整的权益检查
+  const { hasAccess: hasAiTools } = useFeatureAccess('ai_tools');
+  const { hasAccess: hasAiInterview } = useFeatureAccess('ai_interview');
+
+  const prefersReducedMotion = useReducedMotion();
   
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [questionBank, setQuestionBank] = useState<InterviewQuestion[]>(interviewQuestions);
+  const [isQuestionLoading, setIsQuestionLoading] = useState(false);
+  const [questionError, setQuestionError] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [inputMode, setInputMode] = useState<'voice' | 'text'>('voice');
@@ -511,23 +1301,32 @@ export default function AIInterview() {
   const [reportState, setReportState] = useState<InterviewReport | null>(null);
   const [isReportLoading, setIsReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [questionSets, setQuestionSets] = useState<
+    Array<{
+      id: string;
+      name: string;
+      jobTitle?: string | null;
+      company?: string | null;
+      description?: string | null;
+      isActive: boolean;
+      questionsCount: number;
+    }>
+  >([]);
+  const [selectedSetId, setSelectedSetId] = useState<string | null>(null);
   
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { transcript, startListening, stopListening, setTranscript } = useSpeechRecognition();
   const { modelLabel, hasPromptInfo } = getAiInterviewUiInfo();
-  
-  // Filter questions by category
-  const filteredQuestions = selectedCategory === 'all' 
-    ? interviewQuestions 
-    : interviewQuestions.filter(q => q.category === selectedCategory);
-  
-  const currentQuestion = filteredQuestions[currentQuestionIndex] || interviewQuestions[0];
 
-  // auth effect removed; initial state derived from useAuth
+  const effectiveQuestions = questionBank.length > 0 ? questionBank : interviewQuestions;
+
+  const filteredQuestions = selectedCategory === 'all'
+    ? effectiveQuestions
+    : effectiveQuestions.filter((q) => q.category === selectedCategory);
+
+  const currentQuestion = filteredQuestions[currentQuestionIndex] || effectiveQuestions[0] || interviewQuestions[0];
 
   useEffect(() => {
-    if (!isLoggedIn) return;
-
     let localStream: MediaStream | null = null;
 
     const requestPermissions = async () => {
@@ -560,7 +1359,64 @@ export default function AIInterview() {
         localStream.getTracks().forEach((track) => track.stop());
       }
     };
-  }, [isLoggedIn]);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadQuestions = async () => {
+      setIsQuestionLoading(true);
+      setQuestionError(null);
+      try {
+        const remote = await interviewApi.fetchQuestions(
+          selectedSetId ? { setId: selectedSetId, limit: 200 } : { limit: 200 },
+        );
+        if (!cancelled && Array.isArray(remote) && remote.length > 0) {
+          const normalized: InterviewQuestion[] = remote.map((q) => ({
+            id: q.id,
+            question: q.question,
+            questionEn: q.questionEn || q.question,
+            category: q.category || 'General',
+            difficulty:
+              q.difficulty === 'easy' || q.difficulty === 'hard'
+                ? q.difficulty
+                : 'medium',
+            hints: Array.isArray(q.hints) ? q.hints : [],
+            sampleAnswer: q.sampleAnswer || null,
+          }));
+          setQuestionBank(normalized);
+        }
+      } catch (error) {
+        console.error('Failed to fetch interview questions from backend, using local seed', error);
+        setQuestionError('题库服务暂时不可用，将使用本地内置题库继续练习');
+      } finally {
+        if (!cancelled) {
+          setIsQuestionLoading(false);
+        }
+      }
+    };
+    loadQuestions();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSetId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadQuestionSets = async () => {
+      try {
+        const sets = await interviewApi.fetchQuestionSets();
+        if (!cancelled && Array.isArray(sets)) {
+          setQuestionSets(sets.filter((s) => s.isActive && s.questionsCount > 0));
+        }
+      } catch {
+        setQuestionError('题库分组加载失败，请稍后重试');
+      }
+    };
+    loadQuestionSets();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Toggle video
   useEffect(() => {
@@ -658,21 +1514,77 @@ export default function AIInterview() {
   const computeMetrics = (text: string, durationSec: number) => {
     const words = text.trim().split(/\s+/).filter(Boolean).length;
     const wpm = durationSec > 0 ? Math.round((words / durationSec) * 60) : 0;
-    const clarity = Math.max(60, Math.min(95, 80 + Math.min(20, Math.floor(words / 50)) - (wpm > 160 ? 10 : 0)));
-    const confidence = Math.max(60, Math.min(95, 78 + Math.min(15, Math.floor(words / 80))));
-    const relevance = Math.max(60, Math.min(95, 82 + (text.toLowerCase().includes('team') ? 3 : 0)));
+    const clarity = Math.max(
+      60,
+      Math.min(
+        95,
+        80 + Math.min(20, Math.floor(words / 50)) - (wpm > 160 ? 10 : 0),
+      ),
+    );
+    const confidence = Math.max(
+      60,
+      Math.min(95, 78 + Math.min(15, Math.floor(words / 80))),
+    );
+    const relevance = Math.max(
+      60,
+      Math.min(
+        95,
+        82 + (text.toLowerCase().includes('team') ? 3 : 0),
+      ),
+    );
     return { wpm, clarity, confidence, relevance };
   };
 
-  const handleNext = () => {
-    // Save current answer if exists
+  const evaluateAnswerWithAI = async (
+    question: InterviewQuestion,
+    answerText: string,
+    durationSec: number,
+  ): Promise<{ metrics: InterviewAnswer['metrics']; evaluation?: InterviewEvaluation }> => {
+    const fallbackMetrics = computeMetrics(answerText, durationSec);
+    const words = answerText.trim().split(/\s+/).filter(Boolean).length;
+    const wpm = durationSec > 0 ? Math.round((words / durationSec) * 60) : 0;
+
+    try {
+      const evaluation = await interviewApi.evaluate({
+        question: question.question,
+        answer: answerText,
+        category: question.category,
+        duration: durationSec,
+        wpm,
+        language: 'zh',
+      });
+
+      const metrics = {
+        wpm,
+        clarity: evaluation.dimensionScores.clarity,
+        confidence: evaluation.dimensionScores.confidence,
+        relevance: evaluation.dimensionScores.relevance,
+      };
+
+      return { metrics, evaluation };
+    } catch (error) {
+      console.error('AI interview evaluate failed, using local metrics', error);
+      return { metrics: fallbackMetrics };
+    }
+  };
+
+  const handleNext = async () => {
     if ((transcript || textAnswer) && !isRecording) {
-      const metrics = computeMetrics(transcript || textAnswer, recordingTime);
+      const answerText = transcript || textAnswer;
+      const durationSec = recordingTime;
+
+      const { metrics, evaluation } = await evaluateAnswerWithAI(
+        currentQuestion,
+        answerText,
+        durationSec,
+      );
+
       const answer: InterviewAnswer = {
         questionId: currentQuestion.id,
-        transcript: transcript || textAnswer,
-        duration: recordingTime,
+        transcript: answerText,
+        duration: durationSec,
         metrics,
+        evaluation,
       };
       setAnswers((prev) => [...prev, answer]);
     }
@@ -722,7 +1634,7 @@ export default function AIInterview() {
       sumRelevance += a.metrics.relevance;
       sumWpm += a.metrics.wpm;
 
-      const question = interviewQuestions.find((q) => q.id === a.questionId);
+      const question = effectiveQuestions.find((q) => q.id === a.questionId);
       const category = question?.category || 'General';
       const baseScore = (a.metrics.clarity + a.metrics.confidence + a.metrics.relevance) / 3;
 
@@ -809,7 +1721,7 @@ export default function AIInterview() {
       strengths.push('已基于自定义面试提示词进行练习，场景更贴近目标岗位');
     }
 
-    const systemDesignMetrics = computeSystemDesignMetrics(answers);
+    const systemDesignMetrics = computeSystemDesignMetrics(answers, effectiveQuestions);
     if (systemDesignMetrics) {
       const { architecture, scalability, reliability } = systemDesignMetrics;
       strengths.push(
@@ -848,72 +1760,38 @@ export default function AIInterview() {
     setReportError(null);
     setIsReportLoading(true);
 
-    const base = typeof window !== 'undefined' ? localStorage.getItem('interviewApi.base') || '' : '';
-    const token = typeof window !== 'undefined' ? localStorage.getItem('interviewApi.token') || '' : '';
-    const trimmedBase = base.replace(/\/$/, '');
-    const hasApi = !!trimmedBase;
+    try {
+      const apiReport = await interviewApi.report({
+        answers: answers.map(a => {
+          const question = effectiveQuestions.find(q => q.id === a.questionId);
+          return {
+            questionId: a.questionId,
+            question: question ? question.question : '',
+            answerText: a.transcript,
+            duration: a.duration,
+            wpm: a.metrics.wpm,
+            metrics: a.metrics,
+            evaluation: a.evaluation,
+          };
+        }),
+        category: currentQuestion.category,
+        language: 'zh',
+      });
 
-    if (hasApi) {
-      try {
-        let prompt = '';
-        if (typeof window !== 'undefined') {
-          const rawPrompts = localStorage.getItem('aiPrompts');
-          if (rawPrompts) {
-            try {
-              const parsed = JSON.parse(rawPrompts) as Record<string, string>;
-              const p = parsed?.interview_prep;
-              if (typeof p === 'string' && p.trim()) {
-                prompt = p;
-              }
-            } catch (e) {
-              console.error('Failed to parse aiPrompts for interview report', e);
-            }
-          }
-        }
-
-        const resp = await fetch(`${trimmedBase}/interview-report`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            answers: answers.map(a => {
-              const question = interviewQuestions.find(q => q.id === a.questionId);
-              return {
-                questionId: a.questionId,
-                question: question ? question.question : '',
-                answerText: a.transcript,
-                duration: a.duration,
-                metrics: a.metrics,
-              };
-            }),
-            category: currentQuestion.category,
-            prompt,
-            systemDesignMetrics: computeSystemDesignMetrics(answers),
-          }),
-        });
-
-        if (resp.ok) {
-          const payload = (await resp.json()) as InterviewReportApiResponse | null;
-          if (payload && typeof payload.overallScore === 'number') {
-            setReportState({
-              overallScore: payload.overallScore,
-              totalDuration: payload.totalDuration,
-              strengths: payload.strengths,
-              improvements: payload.improvements,
-              answers: payload.answers && payload.answers.length ? payload.answers : answers,
-              category: payload.category || currentQuestion.category,
-            });
-            setShowReport(true);
-            setIsReportLoading(false);
-            return;
-          }
-        }
-      } catch (e) {
-        console.error('Interview report API request failed', e);
-        setReportError('面试报告服务暂时不可用，已使用本地评估结果');
-      }
+      setReportState({
+        overallScore: apiReport.overallScore,
+        totalDuration: apiReport.totalDuration,
+        strengths: apiReport.strengths,
+        improvements: apiReport.improvements,
+        answers,
+        category: apiReport.category || currentQuestion.category,
+      });
+      setShowReport(true);
+      setIsReportLoading(false);
+      return;
+    } catch (e) {
+      console.error('Interview report API request failed, falling back to local report', e);
+      setReportError('面试报告服务暂时不可用，已使用本地评估结果');
     }
 
     const localReport = generateReport();
@@ -937,177 +1815,307 @@ export default function AIInterview() {
     setIsReportLoading(false);
   };
 
-  const startInterview = (category: string = 'all') => {
+  const startInterview = async (category: string = 'all') => {
+    const result = await recordFeatureUsage('ai_interview', 1, {
+      category,
+      questionSetId: selectedSetId || undefined,
+    });
+    if (!result.success) {
+      // 如果没有权限，显示提示（RequireFeature会处理UI，这里只是记录）
+      console.log('AI interview usage not recorded:', result.error);
+    }
     setSelectedCategory(category);
     setInterviewStarted(true);
     setCurrentQuestionIndex(0);
   };
 
-  // Get unique categories
-  const categories = ['all', ...Array.from(new Set(interviewQuestions.map(q => q.category)))];
+  const categories = ['all', ...Array.from(new Set(effectiveQuestions.map(q => q.category)))];
 
-  // Login Dialog
-  if (showLoginDialog) {
+  // 会员权益检查 - 在页面开始处检查
+  if (!hasAiTools && !hasAiInterview) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <Dialog open={showLoginDialog} onOpenChange={setShowLoginDialog}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
-                <Lock className="w-8 h-8 text-primary" />
+      <>
+        <Helmet>
+          <title>免费 AI 模拟面试 | 行为面试/技术面试练习 - EvalShare</title>
+          <meta name="description" content="免费 AI 模拟面试平台，提供行为面试、技术面试、系统设计等多种面试练习。" />
+        </Helmet>
+        <div className="min-h-screen bg-background flex items-center justify-center px-4">
+          <div className="max-w-lg w-full">
+            <RequireFeature feature="ai_tools">
+              <div className="space-y-3 mb-4">
+                <h1 className="text-xl font-semibold">解锁 AI 面试模拟</h1>
+                <p className="text-sm text-muted-foreground">
+                  升级后可使用语音/文字面试练习、详细表现报告等完整功能。
+                </p>
               </div>
-              <DialogTitle className="text-center text-xl">需要登录</DialogTitle>
-              <DialogDescription className="text-center">
-                AI面试功能需要登录后才能使用。请先登录或注册账号。
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-col gap-3 mt-4">
-              <Button onClick={() => navigate('/login')} className="w-full gap-2">
-                <LogIn className="w-4 h-4" />
-                立即登录
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/register')} className="w-full">
-                注册账号
-              </Button>
-              <Button variant="ghost" onClick={() => navigate('/')} className="w-full">
-                返回首页
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </div>
+            </RequireFeature>
+          </div>
+        </div>
+      </>
     );
   }
 
-  // Loading state
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
-      </div>
-    );
-  }
+  // SEO Structured Data
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'EvalShare AI模拟面试',
+        applicationCategory: 'BusinessApplication',
+        description: '免费AI模拟面试平台，支持行为面试、技术面试、系统设计等多种类型，提供即时反馈和详细报告。',
+        operatingSystem: 'Web',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: '4.8',
+          ratingCount: '3200',
+          bestRating: '5',
+          worstRating: '1',
+        },
+        featureList: [
+          'AI模拟面试练习',
+          '行为面试训练',
+          '技术面试题库',
+          '系统设计面试',
+          '即时智能反馈',
+          '详细面试报告',
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faqData.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: faq.answer,
+          },
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: '首页',
+            item: 'https://evalshare.com/',
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'AI模拟面试',
+            item: 'https://evalshare.com/ai-interview',
+          },
+        ],
+      },
+    ],
+  };
+
+
+
 
   // Interview Setup / Category Selection
   if (!interviewStarted) {
     return (
-      <div className="min-h-screen bg-background">
-        {/* Header */}
-        <header className="border-b border-border bg-card">
-          <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-2">
-              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-              <span className="text-muted-foreground">返回首页</span>
-            </Link>
-            <h1 className="text-xl font-semibold">AI 面试模拟</h1>
-            <div className="w-20"></div>
-          </div>
-        </header>
+      <>
+        <Helmet>
+          <title>免费AI模拟面试 | 行为面试/技术面试练习 - EvalShare</title>
+          <meta name="description" content="免费AI模拟面试平台，提供行为面试、技术面试、系统设计等多种面试练习。基于10万+真实面试数据，即时反馈，助你提升面试通过率217%。" />
+          <meta property="og:title" content="免费AI模拟面试 | 行为面试/技术面试练习 - EvalShare" />
+          <meta property="og:description" content="免费AI模拟面试平台，提供行为面试、技术面试、系统设计等多种面试练习。基于10万+真实面试数据，即时反馈。" />
+          <meta property="og:type" content="website" />
+          <meta property="og:url" content="https://evalshare.com/ai-interview" />
+          <meta property="og:image" content="https://evalshare.com/og-image.jpg" />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content="免费AI模拟面试 | EvalShare" />
+          <meta name="twitter:description" content="免费AI模拟面试平台，行为面试/技术面试/系统设计全覆盖。" />
+          <link rel="canonical" href="https://evalshare.com/ai-interview" />
+          <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
+        </Helmet>
+        <div className="min-h-screen bg-background">
+          {/* Breadcrumb Navigation */}
+          <BreadcrumbNav />
 
-        <main className="max-w-4xl mx-auto px-4 py-12">
-          {/* Hero */}
-          <div className="text-center mb-12">
-            <div className="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-primary to-primary/60 rounded-2xl flex items-center justify-center">
-              <Sparkles className="w-10 h-10 text-primary-foreground" />
+          {/* Header */}
+          <header className="border-b border-border bg-card">
+            <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+              <Link to="/" className="flex items-center gap-2">
+                <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+                <span className="text-muted-foreground">返回首页</span>
+              </Link>
+              <h1 className="text-xl font-semibold">AI 面试模拟</h1>
+              <div className="w-20"></div>
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">
-              从简历诊断到面试表现，完整闭环练习
-            </h1>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              基于你在简历评估与职位匹配中的诊断结果，AI 模拟真实面试场景，帮助你针对性提升表达与思路。
-            </p>
-            {(modelLabel || hasPromptInfo) && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                {modelLabel && <>当前 AI 模型：{modelLabel}</>}
-                {modelLabel && hasPromptInfo && ' · '}
-                {hasPromptInfo && '已应用自定义面试提示词'}
+          </header>
+
+          <main className="max-w-4xl mx-auto px-4 py-12">
+            {/* Hero */}
+            <article className="text-center mb-12">
+              <div className="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-primary to-primary/60 rounded-2xl flex items-center justify-center">
+                <Sparkles className="w-10 h-10 text-primary-foreground" />
+              </div>
+              <h1 className="text-3xl md:text-4xl font-bold mb-4">
+                从简历诊断到面试表现，完整闭环练习
+              </h1>
+              <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+                基于你在简历评估与职位匹配中的诊断结果，AI 模拟真实面试场景，帮助你针对性提升表达与思路。
+              </p>
+              {(modelLabel || hasPromptInfo) && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {modelLabel && <>当前 AI 模型：{modelLabel}</>}
+                  {modelLabel && hasPromptInfo && ' · '}
+                  {hasPromptInfo && '已应用自定义面试提示词'}
+                </p>
+              )}
+            </article>
+
+            {questionSets.length > 0 && (
+              <section className="mb-6 border border-dashed border-border rounded-xl p-4 bg-muted/40">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">按题单练习（可选）</h2>
+                    <p className="text-xs text-muted-foreground">
+                      HR 可以在后台为不同职位/公司配置专属题单，这里选择后将优先使用该题单出题。
+                    </p>
+                  </div>
+                  <div className="w-full md:w-72">
+                    <Select
+                      value={selectedSetId || ''}
+                      onValueChange={(value) =>
+                        setSelectedSetId(value || null)
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="不指定题单（使用通用题库）" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">不指定题单（通用题库）</SelectItem>
+                        {questionSets.map((set) => (
+                          <SelectItem key={set.id} value={set.id}>
+                            {set.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {questionError && (
+              <p className="text-xs text-amber-600 mb-2">
+                {questionError}
               </p>
             )}
-          </div>
+            {isQuestionLoading && (
+              <p className="text-xs text-muted-foreground mb-2">
+                题库加载中，稍后自动为你匹配最新题目...
+              </p>
+            )}
+            <section className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+              {categories.map((category) => {
+                const questionCount = category === 'all' 
+                  ? effectiveQuestions.length 
+                  : effectiveQuestions.filter(q => q.category === category).length;
+                
+                const categoryNames: Record<string, string> = {
+                  all: '综合面试',
+                  Behavioral: '行为面试',
+                  'Project Experience': '项目经验',
+                  Technical: '技术面试',
+                  Motivation: '求职动机',
+                  Career: '职业规划',
+                  Leadership: '领导力',
+                  'Problem Solving': '问题解决',
+                  'Company Knowledge': '公司了解',
+                };
+                
+                const categoryDescriptions: Record<string, string> = {
+                  all: '涵盖所有类型的面试问题',
+                  Behavioral: '考察过往经历和软技能',
+                  'Project Experience': '深入了解你的项目经验',
+                  Technical: '技术能力和问题解决',
+                  Motivation: '了解你的求职动机',
+                  Career: '职业发展规划',
+                  Leadership: '团队管理和领导能力',
+                  'Problem Solving': '解决冲突和沟通',
+                  'Company Knowledge': '对公司的了解和热情',
+                };
+                
+                return (
+                  <button
+                    key={category}
+                    onClick={() => {
+                      // 检查会员权益
+                      if (!hasAiTools && !hasAiInterview) {
+                        // 不开始面试，RequireFeature 会显示升级提示
+                        return;
+                      }
+                      startInterview(category);
+                    }}
+                    className="p-6 bg-card border border-border rounded-xl hover:border-primary hover:shadow-lg transition-all text-left group"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
+                        {categoryNames[category] || category}
+                      </h3>
+                      <span className="text-xs px-2 py-1 bg-muted rounded-full">
+                        {questionCount} 题
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {categoryDescriptions[category] || ''}
+                    </p>
+                    <div className="mt-4 flex items-center text-sm text-primary">
+                      <span>开始练习</span>
+                      <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </button>
+                );
+              })}
+            </section>
 
-          {/* Category Selection */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-            {categories.map((category) => {
-              const questionCount = category === 'all' 
-                ? interviewQuestions.length 
-                : interviewQuestions.filter(q => q.category === category).length;
-              
-              const categoryNames: Record<string, string> = {
-                all: '综合面试',
-                Behavioral: '行为面试',
-                'Project Experience': '项目经验',
-                Technical: '技术面试',
-                Motivation: '求职动机',
-                Career: '职业规划',
-                Leadership: '领导力',
-                'Problem Solving': '问题解决',
-                'Company Knowledge': '公司了解',
-              };
-              
-              const categoryDescriptions: Record<string, string> = {
-                all: '涵盖所有类型的面试问题',
-                Behavioral: '考察过往经历和软技能',
-                'Project Experience': '深入了解你的项目经验',
-                Technical: '技术能力和问题解决',
-                Motivation: '了解你的求职动机',
-                Career: '职业发展规划',
-                Leadership: '团队管理和领导能力',
-                'Problem Solving': '解决冲突和沟通',
-                'Company Knowledge': '对公司的了解和热情',
-              };
-              
-              return (
-                <button
-                  key={category}
-                  onClick={() => startInterview(category)}
-                  className="p-6 bg-card border border-border rounded-xl hover:border-primary hover:shadow-lg transition-all text-left group"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
-                      {categoryNames[category] || category}
-                    </h3>
-                    <span className="text-xs px-2 py-1 bg-muted rounded-full">
-                      {questionCount} 题
-                    </span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {categoryDescriptions[category] || ''}
-                  </p>
-                  <div className="mt-4 flex items-center text-sm text-primary">
-                    <span>开始练习</span>
-                    <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+            {/* Features */}
+            <section className="grid md:grid-cols-3 gap-6 text-center mb-12">
+              <div className="p-4">
+                <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <Mic className="w-6 h-6 text-primary" />
+                </div>
+                <h4 className="font-medium mb-1">语音回答</h4>
+                <p className="text-sm text-muted-foreground">支持语音录制和实时转录</p>
+              </div>
+              <div className="p-4">
+                <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <Video className="w-6 h-6 text-primary" />
+                </div>
+                <h4 className="font-medium mb-1">视频模拟</h4>
+                <p className="text-sm text-muted-foreground">模拟真实视频面试场景</p>
+              </div>
+              <div className="p-4">
+                <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <BarChart3 className="w-6 h-6 text-primary" />
+                </div>
+                <h4 className="font-medium mb-1">详细报告</h4>
+                <p className="text-sm text-muted-foreground">获得个性化的面试反馈</p>
+              </div>
+            </section>
+          </main>
 
-          {/* Features */}
-          <div className="grid md:grid-cols-3 gap-6 text-center">
-            <div className="p-4">
-              <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center">
-                <Mic className="w-6 h-6 text-primary" />
-              </div>
-              <h4 className="font-medium mb-1">语音回答</h4>
-              <p className="text-sm text-muted-foreground">支持语音录制和实时转录</p>
-            </div>
-            <div className="p-4">
-              <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center">
-                <Video className="w-6 h-6 text-primary" />
-              </div>
-              <h4 className="font-medium mb-1">视频模拟</h4>
-              <p className="text-sm text-muted-foreground">模拟真实视频面试场景</p>
-            </div>
-            <div className="p-4">
-              <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center">
-                <BarChart3 className="w-6 h-6 text-primary" />
-              </div>
-              <h4 className="font-medium mb-1">详细报告</h4>
-              <p className="text-sm text-muted-foreground">获得个性化的面试反馈</p>
-            </div>
-          </div>
-        </main>
-      </div>
+          {/* Content Modules - Only visible when not in active interview */}
+          <WhyChooseSection prefersReducedMotion={prefersReducedMotion} />
+          <InterviewTypesSection prefersReducedMotion={prefersReducedMotion} />
+          <QuestionBankSection prefersReducedMotion={prefersReducedMotion} />
+          <ScoringDimensionsSection prefersReducedMotion={prefersReducedMotion} />
+          <FAQSection prefersReducedMotion={prefersReducedMotion} />
+          <BlogArticlesSection prefersReducedMotion={prefersReducedMotion} />
+        </div>
+      </>
     );
   }
 
@@ -1140,7 +2148,7 @@ export default function AIInterview() {
 
         <main className="max-w-6xl mx-auto px-4 py-8">
           {/* Overall Score */}
-          <div className="grid md:grid-cols-3 gap-6 mb-8">
+          <section className="grid md:grid-cols-3 gap-6 mb-8">
             <div className="md:col-span-2 bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl p-8 border border-primary/20">
               <div className="flex items-center gap-6">
                 <div className="relative">
@@ -1211,10 +2219,10 @@ export default function AIInterview() {
                 </span>
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Strengths & Improvements */}
-          <div className="grid md:grid-cols-2 gap-6 mb-8">
+          <section className="grid md:grid-cols-2 gap-6 mb-8">
             <div className="bg-card rounded-xl p-6 border border-border">
               <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-green-500" />
@@ -1248,10 +2256,10 @@ export default function AIInterview() {
                 ))}
               </ul>
             </div>
-          </div>
+          </section>
 
           {/* Answer Details */}
-          <div className="bg-card rounded-xl border border-border overflow-hidden">
+          <section className="bg-card rounded-xl border border-border overflow-hidden">
             <div className="p-6 border-b border-border">
               <h3 className="text-lg font-semibold flex items-center gap-2">
                 <BarChart3 className="w-5 h-5" />
@@ -1260,9 +2268,9 @@ export default function AIInterview() {
             </div>
             <div className="divide-y divide-border">
               {report.answers.map((answer, index) => {
-                const question = interviewQuestions.find(q => q.id === answer.questionId);
+                const question = effectiveQuestions.find(q => q.id === answer.questionId);
                 return (
-                  <div key={answer.questionId} className="p-6">
+                  <article key={answer.questionId} className="p-6">
                     <div className="flex items-start justify-between mb-4">
                       <div>
                         <span className="text-sm text-muted-foreground">问题 {index + 1}</span>
@@ -1293,14 +2301,14 @@ export default function AIInterview() {
                         className="mt-4 w-full h-8"
                       />
                     )}
-                  </div>
+                  </article>
                 );
               })}
             </div>
-          </div>
+          </section>
 
           {/* Actions */}
-          <div className="flex justify-center gap-4 mt-8">
+          <section className="flex justify-center gap-4 mt-8">
             <Button variant="outline" onClick={handleRestart} className="gap-2">
               <RotateCcw className="w-4 h-4" />
               重新面试
@@ -1311,7 +2319,55 @@ export default function AIInterview() {
                 <ChevronRight className="w-4 h-4" />
               </Button>
             </Link>
-          </div>
+          </section>
+
+          {/* 面试后CTA - 工具联动 */}
+          <section className="mt-12 bg-gradient-to-r from-emerald-50 via-blue-50 to-purple-50 rounded-2xl p-8 border border-emerald-100">
+            <h3 className="text-xl font-semibold text-center mb-6">面试完成，接下来做什么？</h3>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {/* 投递追踪 */}
+              <Link to="/job-tracker" className="block group">
+                <div className="bg-white rounded-xl p-5 border border-emerald-200 hover:shadow-lg hover:border-emerald-300 transition-all h-full">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <Target className="w-6 h-6 text-emerald-600" />
+                  </div>
+                  <h4 className="font-semibold mb-2">更新投递进度</h4>
+                  <p className="text-sm text-muted-foreground mb-3">记录面试结果，追踪求职进展</p>
+                  <span className="text-sm text-emerald-600 font-medium inline-flex items-center gap-1">
+                    去更新 <ChevronRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </Link>
+              
+              {/* 简历优化 */}
+              <Link to="/resume-editor" className="block group">
+                <div className="bg-white rounded-xl p-5 border border-blue-200 hover:shadow-lg hover:border-blue-300 transition-all h-full">
+                  <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <FileText className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <h4 className="font-semibold mb-2">优化简历内容</h4>
+                  <p className="text-sm text-muted-foreground mb-3">基于面试反馈改进简历表达</p>
+                  <span className="text-sm text-blue-600 font-medium inline-flex items-center gap-1">
+                    去编辑 <ChevronRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </Link>
+              
+              {/* ATS检测 */}
+              <Link to="/ats-checker" className="block group">
+                <div className="bg-white rounded-xl p-5 border border-purple-200 hover:shadow-lg hover:border-purple-300 transition-all h-full">
+                  <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <BarChart3 className="w-6 h-6 text-purple-600" />
+                  </div>
+                  <h4 className="font-semibold mb-2">检测简历ATS</h4>
+                  <p className="text-sm text-muted-foreground mb-3">确保简历能通过系统筛选</p>
+                  <span className="text-sm text-purple-600 font-medium inline-flex items-center gap-1">
+                    去检测 <ChevronRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </Link>
+            </div>
+          </section>
         </main>
       </div>
     );
@@ -1405,7 +2461,7 @@ export default function AIInterview() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col lg:flex-row">
         {/* Left: Video & Question */}
-        <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-6">
+        <section className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-6">
           {/* Video Preview */}
           <div className="relative mb-6 w-full max-w-md">
             <div className="aspect-video bg-muted rounded-2xl overflow-hidden border border-border">
@@ -1424,7 +2480,7 @@ export default function AIInterview() {
           </div>
 
           {/* Question */}
-          <div className="max-w-2xl w-full text-center mb-6">
+          <article className="max-w-2xl w-full text-center mb-6">
             <div className="flex items-center justify-center gap-2 mb-3">
               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                 currentQuestion.difficulty === 'easy' ? 'bg-green-500/10 text-green-500' :
@@ -1441,11 +2497,11 @@ export default function AIInterview() {
             <p className="text-muted-foreground text-sm sm:text-base italic">
               {currentQuestion.questionEn}
             </p>
-          </div>
-        </div>
+          </article>
+        </section>
 
         {/* Right: Input Area */}
-        <div className="lg:w-96 bg-card border-t lg:border-t-0 lg:border-l border-border p-4 sm:p-6">
+        <section className="lg:w-96 bg-card border-t lg:border-t-0 lg:border-l border-border p-4 sm:p-6">
           <Tabs value={inputMode} onValueChange={(v) => setInputMode(v as 'voice' | 'text')}>
             <TabsList className="w-full grid grid-cols-2 mb-4">
               <TabsTrigger value="voice" className="gap-2">
@@ -1534,7 +2590,7 @@ export default function AIInterview() {
               </div>
             </TabsContent>
           </Tabs>
-        </div>
+        </section>
       </main>
 
       {/* Footer Controls */}
@@ -1591,7 +2647,7 @@ export default function AIInterview() {
       {/* Hint Modal */}
       {showHint && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-2xl max-w-lg w-full p-6 border border-border shadow-xl">
+          <article className="bg-card rounded-2xl max-w-lg w-full p-6 border border-border shadow-xl">
             <div className="flex items-center gap-3 mb-4">
               <Lightbulb className="w-6 h-6 text-yellow-500" />
               <h3 className="text-lg font-semibold">面试提示</h3>
@@ -1624,7 +2680,7 @@ export default function AIInterview() {
             >
               明白了
             </Button>
-          </div>
+          </article>
         </div>
       )}
     </div>

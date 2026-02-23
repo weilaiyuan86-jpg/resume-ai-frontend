@@ -1,6 +1,7 @@
 import { Cookie, Settings, Shield, Eye } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { useSiteConfig } from '@/hooks/useSiteConfig';
 
 const cookieTypes = [
   {
@@ -30,15 +31,16 @@ const cookieTypes = [
 ];
 
 export default function Cookies() {
+  const { config } = useSiteConfig();
+  const supportEmail = config.supportEmail || 'support@evalshare.com';
   return (
     <div className="min-h-screen bg-white">
       <Navbar />
       
       <main className="pt-24 pb-16">
-        {/* Hero Section */}
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 py-16">
+        <div className="bg-gradient-to-br from-amber-50 to-orange-50/60 py-16">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 text-blue-700 text-sm font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-orange/10 text-brand-orange text-sm font-medium mb-6">
               <Cookie className="w-4 h-4" />
               <span>Cookie 政策</span>
             </div>
@@ -67,8 +69,8 @@ export default function Cookies() {
         <div className="py-12">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Cookie className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center">
+                <Cookie className="w-5 h-5 text-brand-orange" />
               </div>
               <h2 className="text-2xl font-bold text-foreground">什么是 Cookie？</h2>
             </div>
@@ -85,8 +87,8 @@ export default function Cookies() {
         <div className="py-12 bg-gray-50">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 mb-8">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Settings className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center">
+                <Settings className="w-5 h-5 text-brand-orange" />
               </div>
               <h2 className="text-2xl font-bold text-foreground">我们使用的 Cookie 类型</h2>
             </div>
@@ -106,7 +108,7 @@ export default function Cookies() {
                     ) : (
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" className="sr-only peer" />
-                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-orange"></div>
                       </label>
                     )}
                   </div>
@@ -127,8 +129,8 @@ export default function Cookies() {
         <div className="py-12">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Shield className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-brand-orange" />
               </div>
               <h2 className="text-2xl font-bold text-foreground">如何管理 Cookie</h2>
             </div>
@@ -147,7 +149,7 @@ export default function Cookies() {
                     href={browser.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-700"
+                    className="text-brand-orange hover:text-brand-orange/90"
                   >
                     {browser.name} Cookie 设置
                   </a>
@@ -164,8 +166,8 @@ export default function Cookies() {
         <div className="py-12 bg-gray-50">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Eye className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 rounded-xl bg-brand-orange/10 flex items-center justify-center">
+                <Eye className="w-5 h-5 text-brand-orange" />
               </div>
               <h2 className="text-2xl font-bold text-foreground">第三方 Cookie</h2>
             </div>
@@ -187,10 +189,10 @@ export default function Cookies() {
             </p>
             <div className="flex justify-center gap-4">
               <a
-                href="mailto:privacy@resumeai.com"
-                className="px-6 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
+                href={`mailto:${supportEmail}`}
+                className="px-6 py-3 bg-brand-orange text-white rounded-xl font-medium hover:bg-brand-orange/90 transition-colors"
               >
-                privacy@resumeai.com
+                {supportEmail}
               </a>
             </div>
           </div>

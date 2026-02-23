@@ -6,7 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Mail, Sparkles, User, Building2, Phone, Wand2 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-
+ 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+ 
 export default function ColdEmail() {
   const [senderRole, setSenderRole] = useState('');
   const [recipientRole, setRecipientRole] = useState('');
@@ -16,8 +18,6 @@ export default function ColdEmail() {
   const [callToAction, setCallToAction] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedEmail, setGeneratedEmail] = useState<string | null>(null);
-
-  const API_BASE_URL = '/api';
 
   const getPrompt = (key: string) => {
     const raw = localStorage.getItem('aiPrompts');

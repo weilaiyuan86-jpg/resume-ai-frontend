@@ -1,0 +1,11 @@
+{
+  "changelog": [
+    {
+      "version": "1.0.1",
+      "date": "2026-02-23 15:30:00",
+      "description": "测试更新日志系统",
+      "type": "feature",
+      "author": "system"
+    }
+  ]
+}

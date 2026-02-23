@@ -1,66 +1,356 @@
-import { useState, useEffect } from 'react';
+/**
+ * 重构后的导航栏组件
+ * - 支持产品/资源下拉菜单
+ * - 更好的移动端适配
+ * - 无障碍访问支持
+ */
+
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, ChevronDown, Zap, MessageSquare, PenTool, Briefcase, Mail } from 'lucide-react';
+import { Menu, X, ChevronDown, FileSearch, FileEdit, Mail, MessageSquare, DollarSign, HelpCircle, BookOpen, Wrench, Target, FileText, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from './ThemeToggle';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
+import { useAuth } from '@/contexts/auth-core';
+import { useTranslation } from 'react-i18next';
 
-type NavLink = { name: string; href: string };
+import { UserEntitlementsDisplay } from '@/components/UserEntitlementsDisplay';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { cn } from '@/lib/utils';
+import { useFocusTrap } from '@/components/AccessibleComponents';
 
-const navLinks: NavLink[] = [
-  { name: '首页', href: '/' },
-  { name: 'ATS检测', href: '/ats-checker' },
-  { name: '简历编辑', href: '/resume-editor' },
-  { name: '求职路线图', href: '/job-goal-planner' },
-  { name: '投递追踪', href: '/job-tracker' },
-  { name: '模板库', href: '/templates' },
-  { name: '博客', href: '/blog' },
+// 产品菜单项
+const productItems = [
+  { 
+    name: 'ATS 检测', 
+    href: '/ats-checker', 
+    icon: FileSearch,
+    description: '检测简历匹配度',
+  },
+  { 
+    name: '简历编辑', 
+    href: '/resume-editor', 
+    icon: FileEdit,
+    description: '智能简历编辑器',
+  },
+  { 
+    name: '求职信', 
+    href: '/cover-letter', 
+    icon: Mail,
+    description: 'AI生成求职信',
+  },
+  { 
+    name: 'AI 面试', 
+    href: '/ai-interview', 
+    icon: MessageSquare,
+    description: '模拟面试练习',
+  },
 ];
 
-const aiTools = [
-  { name: 'AI 面试', href: '/ai-interview', icon: MessageSquare, description: '模拟面试练习' },
-  { name: '求职信生成', href: '/cover-letter', icon: PenTool, description: '一键生成求职信' },
-  { name: '职位描述生成', href: '/job-description', icon: Briefcase, description: '输出结构化 JD 文案' },
-  { name: '冷邮件生成', href: '/cold-email', icon: Mail, description: '生成高回复率冷邮件' },
+// 资源菜单项
+const resourceItems = [
+  { 
+    name: '薪资指南', 
+    href: '/salary-guide', 
+    icon: DollarSign,
+    description: '各岗位薪资参考',
+  },
+  { 
+    name: '面试题库', 
+    href: '/interview-prep', 
+    icon: HelpCircle,
+    description: '高频面试题整理',
+  },
+  { 
+    name: '求职路线图', 
+    href: '/job-goal-planner', 
+    icon: BookOpen,
+    description: '规划求职路径',
+  },
+  { 
+    name: '博客', 
+    href: '/blog', 
+    icon: BookOpen,
+    description: '求职干货分享',
+  },
 ];
 
-type UserRole = 'super_admin' | 'admin' | 'viewer' | 'user';
+interface DropdownMenuProps {
+  title: string;
+  items: typeof productItems;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+}
 
-export default function Navbar() {
+function DropdownMenu({ title, items, isOpen, onToggle, onClose }: DropdownMenuProps) {
+  const { containerRef, handleKeyDown } = useFocusTrap(isOpen);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // 处理键盘导航
+  const handleItemKeyDown = useCallback((e: React.KeyboardEvent, index: number) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const nextIndex = (index + 1) % items.length;
+      const nextElement = containerRef.current?.querySelectorAll('a')[nextIndex] as HTMLElement;
+      nextElement?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prevIndex = index === 0 ? items.length - 1 : index - 1;
+      const prevElement = containerRef.current?.querySelectorAll('a')[prevIndex] as HTMLElement;
+      prevElement?.focus();
+    } else if (e.key === 'Escape') {
+      onClose();
+      buttonRef.current?.focus();
+    }
+  }, [items.length, onClose, containerRef]);
+
+  return (
+    <div className="relative" ref={containerRef} onKeyDown={isOpen ? handleKeyDown : undefined}>
+      <button
+        ref={buttonRef}
+        onClick={onToggle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+        className={cn(
+          'flex items-center gap-1 px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg',
+          'hover:text-brand-orange focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
+          isOpen ? 'text-brand-orange bg-brand-orange/5' : 'text-brand-gray-1'
+        )}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+      >
+        {title}
+        <ChevronDown 
+          className={cn(
+            'w-4 h-4 transition-transform duration-200',
+            isOpen && 'rotate-180'
+          )} 
+        />
+      </button>
+
+      {/* Dropdown */}
+      {isOpen && (
+        <>
+          {/* Backdrop */}
+          <div 
+            className="fixed inset-0 z-40" 
+            onClick={onClose}
+            aria-hidden="true"
+          />
+          
+          {/* Menu */}
+          <div 
+            className={cn(
+              'absolute top-full left-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-border z-50',
+              'py-2 animate-in fade-in slide-in-from-top-2 duration-200'
+            )}
+            role="menu"
+          >
+            {items.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  onClick={onClose}
+                  onKeyDown={(e) => handleItemKeyDown(e, index)}
+                  className={cn(
+                    'flex items-start gap-3 px-4 py-3 text-sm transition-colors',
+                    'hover:bg-brand-orange/5 focus:bg-brand-orange/5 focus:outline-none',
+                    'group'
+                  )}
+                  role="menuitem"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-brand-orange/10 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-orange/20 transition-colors">
+                    <Icon className="w-4 h-4 text-brand-orange" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-foreground">{item.name}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{item.description}</div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// 工具图标映射
+const toolIconMap: Record<string, typeof Wrench> = {
+  Wrench,
+  Mail,
+  Target,
+  FileText,
+  Globe,
+  BookOpen,
+  FileEdit,
+  FileSearch,
+  MessageSquare,
+  DollarSign,
+  HelpCircle,
+};
+
+// 工具下拉菜单组件
+interface ToolsDropdownProps {
+  config: {
+    title: string;
+    titleEn: string;
+    items: Array<{
+      id?: string;
+      name: string;
+      nameEn?: string;
+      href: string;
+      icon?: string;
+      description?: string;
+      descriptionEn?: string;
+      enabled?: boolean;
+      order?: number;
+    }>;
+  };
+  isEnglish: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+}
+
+function ToolsDropdown({ config, isEnglish, isOpen, onToggle, onClose }: ToolsDropdownProps) {
+  const { containerRef, handleKeyDown } = useFocusTrap(isOpen);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  
+  // 过滤并排序工具项
+  const toolItems = config.items
+    .filter(item => item.enabled !== false)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const handleItemKeyDown = useCallback((e: React.KeyboardEvent, index: number) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const nextIndex = (index + 1) % toolItems.length;
+      const nextElement = containerRef.current?.querySelectorAll('a')[nextIndex] as HTMLElement;
+      nextElement?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prevIndex = index === 0 ? toolItems.length - 1 : index - 1;
+      const prevElement = containerRef.current?.querySelectorAll('a')[prevIndex] as HTMLElement;
+      prevElement?.focus();
+    } else if (e.key === 'Escape') {
+      onClose();
+      buttonRef.current?.focus();
+    }
+  }, [toolItems.length, onClose, containerRef]);
+
+  if (toolItems.length === 0) return null;
+
+  return (
+    <div className="relative" ref={containerRef} onKeyDown={isOpen ? handleKeyDown : undefined}>
+      <button
+        ref={buttonRef}
+        onClick={onToggle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+        className={cn(
+          'flex items-center gap-1 px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg',
+          'hover:text-brand-orange focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
+          isOpen ? 'text-brand-orange bg-brand-orange/5' : 'text-brand-gray-1'
+        )}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+      >
+        {isEnglish ? config.titleEn : config.title}
+        <ChevronDown 
+          className={cn(
+            'w-4 h-4 transition-transform duration-200',
+            isOpen && 'rotate-180'
+          )} 
+        />
+      </button>
+
+      {isOpen && (
+        <>
+          <div 
+            className="fixed inset-0 z-40" 
+            onClick={onClose}
+            aria-hidden="true"
+          />
+          
+          <div 
+            className={cn(
+              'absolute top-full left-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-border z-50',
+              'py-2 animate-in fade-in slide-in-from-top-2 duration-200'
+            )}
+            role="menu"
+          >
+            {toolItems.map((item, index) => {
+              const IconComponent = toolIconMap[item.icon || ''] || Wrench;
+              const name = isEnglish ? (item.nameEn || item.name) : item.name;
+              const description = isEnglish ? (item.descriptionEn || item.description) : item.description;
+              
+              return (
+                <Link
+                  key={item.id || item.href}
+                  to={item.href}
+                  onClick={onClose}
+                  onKeyDown={(e) => handleItemKeyDown(e, index)}
+                  className={cn(
+                    'flex items-start gap-3 px-4 py-3 text-sm transition-colors',
+                    'hover:bg-brand-orange/5 focus:bg-brand-orange/5 focus:outline-none',
+                    'group'
+                  )}
+                  role="menuitem"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-brand-orange/10 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-orange/20 transition-colors">
+                    <IconComponent className="w-4 h-4 text-brand-orange" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-foreground">{name}</div>
+                    {description && (
+                      <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+interface NavbarProps {
+  showLanguageSwitcher?: boolean;
+}
+
+export default function Navbar({ showLanguageSwitcher = false }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showAITools, setShowAITools] = useState(false);
-  const [remoteNavItems, setRemoteNavItems] = useState<NavLink[] | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const rawUser = localStorage.getItem('user');
-    return !!rawUser;
-  });
-  const [userRole, setUserRole] = useState<UserRole | null>(() => {
-    if (typeof window === 'undefined') return null;
-    const raw = localStorage.getItem('user');
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw) as { email?: string; role?: string } | null;
-      const role = parsed?.role;
-      if (role === 'super_admin' || role === 'admin' || role === 'viewer' || role === 'user') {
-        return role;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  });
+  const [activeDropdown, setActiveDropdown] = useState<'product' | 'resource' | 'tools' | null>(null);
+  const { isLoggedIn, canAccessAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const { config } = useSiteConfig();
-  const baseNavItems: NavLink[] = config.header?.navItems?.length
-    ? config.header.navItems
-    : navLinks;
-  const navItems: NavLink[] =
-    remoteNavItems && remoteNavItems.length ? remoteNavItems : baseNavItems;
-  const brandName = (config.header?.logo && config.header.logo.trim()) || 'EvalShare';
+  useTranslation();
+
+  const brandName =
+    (config.siteName && config.siteName.trim()) ||
+    (config.header?.logo && config.header.logo.trim()) ||
+    'EvalShare';
+  const brandTagline = (config.header?.tagline && config.header.tagline.trim()) || 'AI 简历评估诊断平台';
   const brandInitial = brandName.charAt(0).toUpperCase();
+
+  // 当前语言 - 根据 URL 路径判断
+  const isEnglish = location.pathname.startsWith('/en');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -70,69 +360,11 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // 关闭移动端菜单当路由改变
   useEffect(() => {
-    let cancelled = false;
-    const loadNavigation = async () => {
-      try {
-        const resp = await fetch('/api/navigation?position=header');
-        if (!resp.ok) return;
-        const data = (await resp.json()) as {
-          ok?: boolean;
-          items?: { label?: string; path?: string; visible?: boolean }[];
-        };
-        if (!data || data.ok === false || !Array.isArray(data.items)) return;
-        const items: NavLink[] = data.items
-          .filter((item) => item && item.visible !== false)
-          .map((item) => ({
-            name: String(item.label || '').trim() || '未命名',
-            href: String(item.path || '/'),
-          }));
-        if (!items.length) return;
-        if (!cancelled) {
-          setRemoteNavItems(items);
-        }
-      } catch {
-      }
-    };
-    loadNavigation();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const syncAuth = () => {
-      if (typeof window === 'undefined') return;
-      const raw = localStorage.getItem('user');
-      if (!raw) {
-        setUserRole(null);
-        setIsLoggedIn(false);
-        return;
-      }
-      try {
-        const parsed = JSON.parse(raw) as { email?: string; role?: string } | null;
-        const role = parsed?.role;
-        if (role === 'super_admin' || role === 'admin' || role === 'viewer' || role === 'user') {
-          setUserRole(role);
-        } else {
-          setUserRole('user');
-        }
-        setIsLoggedIn(true);
-      } catch {
-        setUserRole(null);
-        setIsLoggedIn(false);
-      }
-    };
-    syncAuth();
-    const handleStorage = () => syncAuth();
-    const handleAuthChanged = () => syncAuth();
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener('resumeai-auth-changed', handleAuthChanged as EventListener);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('resumeai-auth-changed', handleAuthChanged as EventListener);
-    };
-  }, []);
+    setIsMobileMenuOpen(false);
+    setActiveDropdown(null);
+  }, [location.pathname]);
 
   const isActive = (path: string) => {
     if (path === '/') {
@@ -141,254 +373,384 @@ export default function Navbar() {
     return location.pathname.startsWith(path);
   };
 
-  const canAccessAdmin =
-    userRole === 'super_admin' || userRole === 'admin' || userRole === 'viewer';
-
-  const handleLogout = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('user');
-      window.dispatchEvent(new Event('resumeai-auth-changed'));
-    }
-    setIsLoggedIn(false);
-    setUserRole(null);
-    navigate('/');
+  const prefetchRoute = (_href: string) => {
+    // 预留接口：后续如需路由预加载，可在此实现
   };
 
-  return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-expo-out ${
-        isScrolled
-          ? 'glass shadow-card py-3'
-          : 'bg-transparent py-5'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Logo */}
-          <Link
-            to="/"
-            className="flex items-center gap-2 group transition-transform duration-300 ease-elastic hover:scale-105"
-          >
-            <div className="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center shadow-glow">
-              <span className="text-lg font-extrabold text-white">
-                {brandInitial}
-              </span>
-            </div>
-            <span className="text-xl font-bold text-foreground">
-              {config.header.logo || 'Resume'}<span className="text-brand-orange">{config.header.logo ? '' : 'AI'}</span>
-            </span>
-          </Link>
+  const ctaStyle = config.header?.ctaStyle || 'solid';
 
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-1">
-            {navItems.map((link) => (
+  const ctaClassName =
+    ctaStyle === 'outline'
+      ? 'border border-brand-orange text-brand-orange bg-transparent hover:bg-brand-orange/5'
+      : ctaStyle === 'ghost'
+      ? 'text-brand-orange bg-transparent hover:bg-brand-orange/10'
+      : 'bg-brand-orange hover:bg-brand-orange/90 text-white';
+
+  // 移动端菜单焦点陷阱
+  const { containerRef: mobileContainerRef, handleKeyDown: handleMobileKeyDown } = useFocusTrap(isMobileMenuOpen);
+
+  return (
+    <>
+      {/* Skip Link for Accessibility */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] 
+                   focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground
+                   focus:rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2"
+      >
+        跳到主内容
+      </a>
+
+      <nav
+        role="navigation"
+        aria-label="主导航"
+        className={cn(
+          'fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-expo-out',
+          isScrolled
+            ? 'glass shadow-card py-3'
+            : 'bg-transparent py-5'
+        )}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between">
+            {/* Logo */}
+            <Link
+              to="/"
+              className="flex items-center gap-2 group transition-transform duration-300 ease-elastic hover:scale-105"
+              aria-label={`${brandName} - 返回首页`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center shadow-glow">
+                <span className="text-lg font-extrabold text-white">
+                  {brandInitial}
+                </span>
+              </div>
+              <div className="hidden sm:flex flex-col leading-tight">
+                <span className="text-xl font-bold text-foreground">
+                  {brandName}
+                </span>
+                <span className="text-[11px] text-brand-gray-2 mt-0.5">
+                  {brandTagline}
+                </span>
+              </div>
+            </Link>
+
+            {/* Desktop Navigation */}
+            <div className="hidden lg:flex items-center gap-0.5">
+              {/* Product Dropdown */}
+              <DropdownMenu
+                title="产品"
+                items={productItems}
+                isOpen={activeDropdown === 'product'}
+                onToggle={() => setActiveDropdown(activeDropdown === 'product' ? null : 'product')}
+                onClose={() => setActiveDropdown(null)}
+              />
+              
+              {/* Resource Dropdown */}
+              <DropdownMenu
+                title="资源"
+                items={resourceItems}
+                isOpen={activeDropdown === 'resource'}
+                onToggle={() => setActiveDropdown(activeDropdown === 'resource' ? null : 'resource')}
+                onClose={() => setActiveDropdown(null)}
+              />
+
+              {/* Tools Dropdown - 动态配置 */}
+              {config.header?.tools?.enabled && (
+                <ToolsDropdown
+                  config={config.header.tools}
+                  isEnglish={isEnglish}
+                  isOpen={activeDropdown === 'tools'}
+                  onToggle={() => setActiveDropdown(activeDropdown === 'tools' ? null : 'tools')}
+                  onClose={() => setActiveDropdown(null)}
+                />
+              )}
+
+              {/* Pricing Link */}
               <Link
-                key={link.name}
-                to={link.href}
-                className={`relative px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg group ${
-                  isActive(link.href)
+                to="/pricing"
+                onMouseEnter={() => prefetchRoute('/pricing')}
+                onFocus={() => prefetchRoute('/pricing')}
+                className={cn(
+                  'relative px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg',
+                  isActive('/pricing')
                     ? 'text-brand-orange'
                     : 'text-brand-gray-1 hover:text-brand-orange'
-                }`}
+                )}
               >
-                {link.name}
+                定价
                 <span
-                  className={`absolute bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-brand-orange transition-all duration-300 ease-expo-out ${
-                    isActive(link.href) ? 'w-4' : 'w-0 group-hover:w-4'
-                  }`}
+                  className={cn(
+                    'absolute bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-brand-orange transition-all duration-300 ease-expo-out',
+                    isActive('/pricing') ? 'w-4' : 'w-0'
+                  )}
                 />
               </Link>
-            ))}
-            
-            {/* AI Tools Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setShowAITools(!showAITools)}
-                onMouseEnter={() => setShowAITools(true)}
-                className="flex items-center gap-1 px-4 py-2 text-sm font-medium text-brand-gray-1 hover:text-brand-orange transition-colors rounded-lg"
-              >
-                <Zap className="w-4 h-4" />
-                AI 工具
-                <ChevronDown className={`w-4 h-4 transition-transform ${showAITools ? 'rotate-180' : ''}`} />
-              </button>
-              
-              {showAITools && (
-                <div 
-                  className="absolute top-full left-0 mt-2 w-56 bg-card rounded-xl shadow-lg border border-border py-2 z-50"
-                  onMouseLeave={() => setShowAITools(false)}
-                >
-                  {aiTools.map((tool) => (
-                    <Link
-                      key={tool.name}
-                      to={tool.href}
-                      className="flex items-start gap-3 px-4 py-3 hover:bg-muted transition-colors"
-                      onClick={() => setShowAITools(false)}
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-brand-orange/10 flex items-center justify-center flex-shrink-0">
-                        <tool.icon className="w-4 h-4 text-brand-orange" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-card-foreground text-sm">{tool.name}</p>
-                        <p className="text-xs text-muted-foreground">{tool.description}</p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
 
-          {/* CTA Buttons */}
-          <div className="hidden lg:flex items-center gap-3">
-            <ThemeToggle />
-            {isLoggedIn ? (
-              <>
-                {canAccessAdmin && (
-                  <Link to="/admin">
-                    <Button
-                      variant="outline"
-                      className="text-sm font-medium border-border"
-                    >
-                      后台管理
-                    </Button>
-                  </Link>
+              {/* Templates Link */}
+              <Link
+                to="/templates"
+                onMouseEnter={() => prefetchRoute('/templates')}
+                onFocus={() => prefetchRoute('/templates')}
+                className={cn(
+                  'relative px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg',
+                  isActive('/templates')
+                    ? 'text-brand-orange'
+                    : 'text-brand-gray-1 hover:text-brand-orange'
                 )}
-                <Link to="/profile">
-                  <Button
-                    variant="ghost"
-                    className="text-sm font-medium text-brand-gray-1 hover:text-brand-orange hover:bg-brand-orange/5"
-                  >
-                    个人中心
-                  </Button>
-                </Link>
-                <Button
-                  onClick={handleLogout}
-                  className="bg-brand-orange hover:bg-brand-orange/90 text-white px-5"
-                >
-                  退出登录
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link to="/login">
-                  <Button
-                    variant="ghost"
-                    className="text-sm font-medium text-brand-gray-1 hover:text-brand-orange hover:bg-brand-orange/5"
-                  >
-                    登录
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button className="bg-brand-orange hover:bg-brand-orange/90 text-white shadow-glow hover:shadow-glow-strong transition-all duration-300 ease-elastic hover:scale-102 px-6">
-                    免费开始
-                  </Button>
-                </Link>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg hover:bg-muted transition-colors"
-          >
-            {isMobileMenuOpen ? (
-              <X className="w-6 h-6 text-foreground" />
-            ) : (
-              <Menu className="w-6 h-6 text-foreground" />
-            )}
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        <div
-          className={`lg:hidden overflow-hidden transition-all duration-500 ease-expo-out ${
-            isMobileMenuOpen ? 'max-h-96 opacity-100 mt-4' : 'max-h-0 opacity-0'
-          }`}
-        >
-          <div className="bg-card rounded-2xl shadow-card border border-border p-4 space-y-2">
-            {navItems.map((link) => (
-              <Link
-                key={link.name}
-                to={link.href}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`block px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
-                  isActive(link.href)
-                    ? 'bg-brand-orange/10 text-brand-orange'
-                    : 'text-brand-gray-1 hover:bg-brand-gray-3 hover:text-brand-orange'
-                }`}
               >
-                {link.name}
+                模板库
+                <span
+                  className={cn(
+                    'absolute bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-brand-orange transition-all duration-300 ease-expo-out',
+                    isActive('/templates') ? 'w-4' : 'w-0'
+                  )}
+                />
               </Link>
-            ))}
-            
-            {/* AI Tools in Mobile */}
-            <div className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase">AI 工具</div>
-            {aiTools.map((tool) => (
-              <Link
-                key={tool.name}
-                to={tool.href}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-brand-gray-1 hover:bg-brand-gray-3 hover:text-brand-orange transition-all"
-              >
-                <tool.icon className="w-4 h-4" />
-                {tool.name}
-              </Link>
-            ))}
-            
-            <div className="pt-2 border-t border-border space-y-2">
+            </div>
+
+            {/* Right Actions */}
+            <div className="hidden lg:flex items-center gap-3">
+              {/* 仅在首页显示语言切换，其他页面不显示 */}
+              {location.pathname === '/' && <LanguageSwitcher />}
+
+              {/* User Actions */}
               {isLoggedIn ? (
                 <>
+                  {/* 用户权益显示 */}
+                  <UserEntitlementsDisplay className="hidden xl:flex" />
+                  
                   {canAccessAdmin && (
-                    <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)}>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-center border-border"
-                      >
-                        后台管理
-                      </Button>
+                    <Link
+                      to="/admin"
+                      className="text-sm font-medium text-brand-gray-1 hover:text-brand-orange transition-colors"
+                    >
+                      后台管理
                     </Link>
                   )}
-                  <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-center border-border"
-                    >
-                      个人中心
-                    </Button>
-                  </Link>
-                  <Button
-                    onClick={() => {
-                      handleLogout();
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className="w-full justify-center bg-brand-orange hover:bg-brand-orange/90 text-white"
+                  <Link
+                    to="/profile"
+                    className={cn(
+                      ctaClassName,
+                      'px-4 py-2 rounded-lg font-medium shadow-glow transition-all'
+                    )}
                   >
-                    退出登录
-                  </Button>
+                    个人中心
+                  </Link>
                 </>
               ) : (
                 <>
-                  <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button
-                      variant="outline"
-                      className="w-full justify-center border-border"
-                    >
-                      登录
-                    </Button>
+                  <Link
+                    to="/login"
+                    className="text-sm font-medium text-brand-gray-1 hover:text-brand-orange transition-colors"
+                  >
+                    登录
                   </Link>
-                  <Link to="/register" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button className="w-full justify-center bg-brand-orange hover:bg-brand-orange/90 text-white">
-                      免费开始
-                    </Button>
+                  <Link
+                    to="/ats-checker"
+                    onMouseEnter={() => prefetchRoute('/ats-checker')}
+                    onFocus={() => prefetchRoute('/ats-checker')}
+                    className={cn(
+                      ctaClassName,
+                      'px-6 py-2 rounded-lg font-medium shadow-glow transition-all'
+                    )}
+                  >
+                    免费诊断简历
                   </Link>
                 </>
               )}
             </div>
+
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="lg:hidden p-2 rounded-lg hover:bg-muted transition-colors touch-target"
+              aria-label={isMobileMenuOpen ? '关闭菜单' : '打开菜单'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-menu"
+            >
+              {isMobileMenuOpen ? (
+                <X className="w-6 h-6 text-foreground" />
+              ) : (
+                <Menu className="w-6 h-6 text-foreground" />
+              )}
+            </button>
+          </div>
+
+          {/* Mobile Menu */}
+          <div
+            id="mobile-menu"
+            ref={mobileContainerRef}
+            onKeyDown={isMobileMenuOpen ? handleMobileKeyDown : undefined}
+            className={cn(
+              'lg:hidden overflow-hidden transition-all duration-500 ease-expo-out',
+              isMobileMenuOpen ? 'max-h-[80vh] opacity-100 mt-4' : 'max-h-0 opacity-0'
+            )}
+          >
+            <div className="bg-card rounded-2xl shadow-card border border-border p-4 space-y-2 overflow-y-auto max-h-[70vh]">
+              {/* Mobile Product Section */}
+              <div className="pb-2 border-b border-border">
+                <div className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  产品
+                </div>
+                {productItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300',
+                        isActive(item.href)
+                          ? 'bg-brand-orange/10 text-brand-orange'
+                          : 'text-brand-gray-1 hover:bg-brand-gray-3 hover:text-brand-orange'
+                      )}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <div>
+                        <div>{item.name}</div>
+                        <div className="text-xs text-muted-foreground">{item.description}</div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Mobile Resource Section */}
+              <div className="pb-2 border-b border-border">
+                <div className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  资源
+                </div>
+                {resourceItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300',
+                        isActive(item.href)
+                          ? 'bg-brand-orange/10 text-brand-orange'
+                          : 'text-brand-gray-1 hover:bg-brand-gray-3 hover:text-brand-orange'
+                      )}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <div>
+                        <div>{item.name}</div>
+                        <div className="text-xs text-muted-foreground">{item.description}</div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Mobile Tools Section - 动态配置 */}
+              {config.header?.tools?.enabled && (
+                <div className="pb-2 border-b border-border">
+                  <div className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {isEnglish ? config.header.tools.titleEn : config.header.tools.title}
+                  </div>
+                  {config.header.tools.items
+                    .filter(item => item.enabled !== false)
+                    .sort((a, b) => (a.order || 0) - (b.order || 0))
+                    .map((item) => {
+                      const IconComponent = toolIconMap[item.icon || ''] || Wrench;
+                      const name = isEnglish ? (item.nameEn || item.name) : item.name;
+                      const description = isEnglish ? (item.descriptionEn || item.description) : item.description;
+                      return (
+                        <Link
+                          key={item.id || item.href}
+                          to={item.href}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                          className={cn(
+                            'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300',
+                            isActive(item.href)
+                              ? 'bg-brand-orange/10 text-brand-orange'
+                              : 'text-brand-gray-1 hover:bg-brand-gray-3 hover:text-brand-orange'
+                          )}
+                        >
+                          <IconComponent className="w-5 h-5" />
+                          <div>
+                            <div>{name}</div>
+                            {description && (
+                              <div className="text-xs text-muted-foreground">{description}</div>
+                            )}
+                          </div>
+                        </Link>
+                      );
+                    })}
+                </div>
+              )}
+
+              {/* Other Links */}
+              <div className="pb-2 border-b border-border space-y-1">
+                <Link
+                  to="/pricing"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={cn(
+                    'block px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300',
+                    isActive('/pricing')
+                      ? 'bg-brand-orange/10 text-brand-orange'
+                      : 'text-brand-gray-1 hover:bg-brand-gray-3 hover:text-brand-orange'
+                  )}
+                >
+                  定价
+                </Link>
+                <Link
+                  to="/templates"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={cn(
+                    'block px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300',
+                    isActive('/templates')
+                      ? 'bg-brand-orange/10 text-brand-orange'
+                      : 'text-brand-gray-1 hover:bg-brand-gray-3 hover:text-brand-orange'
+                  )}
+                >
+                  模板库
+                </Link>
+              </div>
+              
+              {/* Mobile Language Switch - 只在首页显示 */}
+              {showLanguageSwitcher && (
+                <div className="pt-2">
+                  <LanguageSwitcher className="w-full justify-center" />
+                </div>
+              )}
+              
+              {/* Mobile Auth Actions */}
+              <div className="pt-2 space-y-2">
+                {isLoggedIn ? (
+                  <>
+                    {canAccessAdmin && (
+                      <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Button variant="outline" className="w-full justify-center border-border">
+                          后台管理
+                        </Button>
+                      </Link>
+                    )}
+                    <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Button variant="outline" className="w-full justify-center border-border">
+                        个人中心
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <Button
+                    className="w-full justify-center bg-brand-orange hover:bg-brand-orange/90 text-white touch-target"
+                    onClick={() => {
+                      navigate('/login', { state: { from: '/ats-checker' } });
+                      setIsMobileMenuOpen(false);
+                    }}
+                  >
+                    免费诊断简历
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }

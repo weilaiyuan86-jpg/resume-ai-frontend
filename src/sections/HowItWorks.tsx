@@ -1,176 +1,91 @@
 import { useEffect, useRef } from 'react';
-import { FileText, Edit3, Download, ArrowRight } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const steps = [
-  {
-    number: '01',
-    icon: FileText,
-    title: '结构不可读',
-    description: '复杂排版、分栏和花哨样式会被 ATS 读成乱码，HR 也难以快速抓住重点。',
-  },
-  {
-    number: '02',
-    icon: Edit3,
-    title: '匹配度太低',
-    description: '和职位 JD 中的核心关键词错位，重要经历没有对齐招聘方真正关心的点。',
-  },
-  {
-    number: '03',
-    icon: Download,
-    title: '表达不够有说服力',
-    description: '缺少数据和结果，只讲做了什么，不讲做成怎样，很难在筛选中脱颖而出。',
-  },
-];
-
 export default function HowItWorks() {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const steps = [
+    {
+      title: 'ATS 兼容性优化',
+      description: '精准识别关键词缺失和格式问题，确保你的简历能顺利通过 ATS 筛选，进入 HR 视野。',
+      number: 1,
+    },
+    {
+      title: '内容亮点提炼',
+      description: '将平铺直叙的经历转化为量化成果展示，用数据和亮点抓住 HR 注意力，提升简历记忆点。',
+      number: 2,
+    },
+    {
+      title: '专业规范调整',
+      description: '去除照片、年龄等不适合欧美职场的信息，采用国际化标准格式，展现专业职业形象。',
+      number: 3,
+    },
+  ];
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
+
     const ctx = gsap.context(() => {
-      // Title animation
-      gsap.fromTo(
-        titleRef.current?.querySelectorAll('.word') || [],
-        { y: 40, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.8,
-          stagger: 0.08,
-          ease: 'expo.out',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 70%',
-            toggleActions: 'play none none none',
-          },
-        }
-      );
-
-      // Progress bar animation
-      gsap.fromTo(
-        progressRef.current,
-        { width: '0%' },
-        {
-          width: '100%',
-          duration: 1.5,
-          ease: 'expo.out',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 60%',
-            toggleActions: 'play none none none',
-          },
-        }
-      );
-
-      // Cards animation
-      const cards = cardsRef.current?.querySelectorAll('.step-card');
-      cards?.forEach((card, index) => {
+      const cards = sectionRef.current?.querySelectorAll('.step-card');
+      if (cards?.length) {
         gsap.fromTo(
-          card,
-          { scale: 0.8, y: 50, opacity: 0 },
+          cards,
+          { y: 50, opacity: 0 },
           {
-            scale: 1,
             y: 0,
             opacity: 1,
-            duration: 0.7,
-            delay: 0.6 + index * 0.2,
-            ease: 'elastic.out(1, 0.8)',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 60%',
-              toggleActions: 'play none none none',
-            },
-          }
-        );
-      });
-
-      // Connector lines animation
-      const connectors = cardsRef.current?.querySelectorAll('.connector');
-      connectors?.forEach((connector, index) => {
-        gsap.fromTo(
-          connector,
-          { strokeDashoffset: 100 },
-          {
-            strokeDashoffset: 0,
-            duration: 0.6,
-            delay: 0.9 + index * 0.2,
+            duration: 0.8,
+            stagger: 0.2,
             ease: 'expo.out',
             scrollTrigger: {
               trigger: sectionRef.current,
-              start: 'top 60%',
-              toggleActions: 'play none none none',
+              start: 'top 70%',
+              once: true,
             },
           }
         );
-      });
+      }
     }, sectionRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [prefersReducedMotion]);
 
   return (
-    <section ref={sectionRef} className="py-24 bg-brand-gray-3/50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div ref={titleRef} className="text-center mb-16">
-          <h2 className="text-3xl sm:text-4xl font-bold text-brand-black mb-4">
-            <span className="word inline-block">为什么</span>{' '}
-            <span className="word inline-block">你的简历</span>{' '}
-            <span className="word inline-block text-brand-orange">没有面试？</span>
+    <section ref={sectionRef} className="py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-muted/30 to-background">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-10 md:mb-14">
+          <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground mb-3 md:mb-4 tracking-tight">
+            三步提升简历竞争力
           </h2>
-          <p className="text-lg text-brand-gray-1 max-w-2xl mx-auto">
-            大多数候选人输在三个看不见的细节上，我们先帮你把问题逐条查清楚。
+          <p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            系统优化，让你的简历脱颖而出
           </p>
         </div>
 
-        {/* Progress Bar */}
-        <div className="relative max-w-4xl mx-auto mb-12">
-          <div className="h-1 bg-brand-gray-3 rounded-full overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+          {steps.map((step) => (
             <div
-              ref={progressRef}
-              className="h-full bg-gradient-to-r from-brand-orange to-orange-400 rounded-full"
-            />
-          </div>
-        </div>
-
-        {/* Steps */}
-        <div ref={cardsRef} className="grid md:grid-cols-3 gap-8 relative">
-          {steps.map((step, index) => (
-            <div key={index} className="relative">
-              <div className="step-card bg-white rounded-2xl p-8 shadow-card hover:shadow-card-hover transition-all duration-500 hover:-translate-y-2 group">
-                {/* Step Number */}
-                <div className="absolute -top-4 left-8">
-                  <div className="w-10 h-10 rounded-full bg-brand-orange flex items-center justify-center text-white font-bold text-sm shadow-glow animate-pulse-glow">
-                    {step.number}
-                  </div>
-                </div>
-
-                {/* Icon */}
-                <div className="w-16 h-16 rounded-2xl bg-brand-orange/10 flex items-center justify-center mb-6 mt-4 group-hover:bg-brand-orange transition-colors duration-300">
-                  <step.icon className="w-8 h-8 text-brand-orange group-hover:text-white transition-colors duration-300" />
-                </div>
-
-                {/* Content */}
-                <h3 className="text-xl font-bold text-brand-black mb-3">
-                  {step.title}
-                </h3>
-                <p className="text-brand-gray-1 leading-relaxed">
-                  {step.description}
-                </p>
+              key={step.number}
+              className="step-card relative bg-card rounded-2xl p-6 md:p-8 shadow-sm hover:shadow-md transition-all duration-300"
+            >
+              <div className="w-16 h-16 rounded-full bg-brand-orange/10 flex items-center justify-center mb-6">
+                <span className="text-2xl font-bold text-brand-orange">{step.number}</span>
               </div>
-
-              {/* Connector Arrow (hidden on last item and mobile) */}
-              {index < steps.length - 1 && (
-                <div className="hidden md:block absolute top-1/2 -right-4 transform -translate-y-1/2 z-10">
-                  <ArrowRight className="w-8 h-8 text-brand-orange" />
-                </div>
-              )}
+              
+              <div className="flex items-center gap-3 mb-4">
+                <CheckCircle className="w-5 h-5 text-brand-orange" />
+                <h3 className="text-lg md:text-xl font-semibold text-foreground">{step.title}</h3>
+              </div>
+              
+              <p className="text-sm md:text-[15px] text-muted-foreground leading-relaxed">
+                {step.description}
+              </p>
             </div>
           ))}
         </div>

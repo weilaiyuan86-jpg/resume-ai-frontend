@@ -1,13 +1,22 @@
-import { 
-  Handshake, Building2, GraduationCap, Briefcase, Users,
-  ArrowRight, CheckCircle2,
-  Mail, Phone, MapPin, ExternalLink
+import {
+  Handshake,
+  Building2,
+  GraduationCap,
+  Briefcase,
+  Users,
+  ArrowRight,
+  CheckCircle2,
+  Mail,
+  Phone,
+  MapPin,
+  ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { useSiteConfig } from '@/hooks/useSiteConfig';
 
 const partnerTypes = [
   {
@@ -100,6 +109,10 @@ const integrationFeatures = [
 ];
 
 export default function Partners() {
+  const { config } = useSiteConfig();
+  const supportEmail = config.supportEmail || 'support@evalshare.com';
+  const supportPhone = config.supportPhone || '+1 (555) 123-4567';
+  const supportAddress = config.supportAddress || 'San Francisco, CA';
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -260,21 +273,21 @@ export default function Partners() {
                   <Mail className="w-6 h-6 text-primary" />
                 </div>
                 <h3 className="font-semibold mb-2">邮箱</h3>
-                <p className="text-sm text-muted-foreground">partners@resumeai.com</p>
+                <p className="text-sm text-muted-foreground">{supportEmail}</p>
               </div>
               <div className="bg-card rounded-xl p-6 text-center border border-border">
                 <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                   <Phone className="w-6 h-6 text-primary" />
                 </div>
                 <h3 className="font-semibold mb-2">电话</h3>
-                <p className="text-sm text-muted-foreground">+1 (555) 123-4567</p>
+                <p className="text-sm text-muted-foreground">{supportPhone}</p>
               </div>
               <div className="bg-card rounded-xl p-6 text-center border border-border">
                 <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                   <MapPin className="w-6 h-6 text-primary" />
                 </div>
                 <h3 className="font-semibold mb-2">地址</h3>
-                <p className="text-sm text-muted-foreground">San Francisco, CA</p>
+                <p className="text-sm text-muted-foreground">{supportAddress}</p>
               </div>
             </div>
           </div>

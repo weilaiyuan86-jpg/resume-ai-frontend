@@ -7,12 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { useSiteConfig } from '@/hooks/useSiteConfig';
 
 const contactMethods = [
   {
     icon: Mail,
     title: '电子邮件',
-    value: 'support@resumeai.com',
+    value: 'support@evalshare.com',
     description: '我们通常会在 24 小时内回复',
   },
   {
@@ -45,6 +46,10 @@ const faqItems = [
 ];
 
 export default function Contact() {
+  const { config } = useSiteConfig();
+  const supportEmail = config.supportEmail || 'support@evalshare.com';
+  const supportPhone = config.supportPhone || '+1 (555) 123-4567';
+  const supportAddress = config.supportAddress || 'San Francisco, CA';
   const [submitted, setSubmitted] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -63,10 +68,9 @@ export default function Contact() {
       <Navbar />
       
       <main className="pt-24 pb-16">
-        {/* Hero Section */}
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 py-16">
+        <div className="bg-gradient-to-br from-amber-50 to-orange-50/60 py-16">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 text-blue-700 text-sm font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-orange/10 text-brand-orange text-sm font-medium mb-6">
               <MessageSquare className="w-4 h-4" />
               <span>联系我们</span>
             </div>
@@ -88,11 +92,19 @@ export default function Contact() {
                   key={index}
                   className="bg-white rounded-xl p-6 shadow-sm border text-center hover:shadow-md transition-shadow"
                 >
-                  <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-blue-100 flex items-center justify-center">
-                    <method.icon className="w-7 h-7 text-blue-600" />
+                  <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-brand-orange/10 flex items-center justify-center">
+                    <method.icon className="w-7 h-7 text-brand-orange" />
                   </div>
                   <h3 className="font-semibold text-gray-900 mb-1">{method.title}</h3>
-                  <p className="text-blue-600 font-medium mb-2">{method.value}</p>
+                  <p className="text-brand-orange font-medium mb-2">
+                    {method.title === '电子邮件'
+                      ? supportEmail
+                      : method.title === '电话支持'
+                      ? supportPhone
+                      : method.title === '公司地址'
+                      ? supportAddress
+                      : method.value}
+                  </p>
                   <p className="text-sm text-gray-500">{method.description}</p>
                 </div>
               ))}
@@ -172,7 +184,7 @@ export default function Contact() {
                         required
                       />
                     </div>
-                    <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white gap-2">
+                    <Button type="submit" className="w-full bg-brand-orange hover:bg-brand-orange/90 text-white gap-2">
                       <Send className="w-4 h-4" />
                       发送消息
                     </Button>
@@ -192,9 +204,9 @@ export default function Contact() {
                   ))}
                 </div>
                 
-                <div className="mt-6 p-4 bg-blue-50 rounded-xl">
+                <div className="mt-6 p-4 bg-brand-orange/5 rounded-xl">
                   <div className="flex items-center gap-2 mb-2">
-                    <Clock className="w-5 h-5 text-blue-600" />
+                    <Clock className="w-5 h-5 text-brand-orange" />
                     <h3 className="font-medium text-gray-900">响应时间</h3>
                   </div>
                   <p className="text-sm text-gray-600">

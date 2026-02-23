@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { 
-  MessageCircle, X, Send, Bot, User, 
+import {
+  MessageCircle, X, Send, Bot, User,
   Loader2, Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import gsap from 'gsap';
+import { useLocation } from 'react-router-dom';
+import { lazy } from 'react';
 
 interface Message {
   id: string;
@@ -253,8 +255,9 @@ export default function AIChatbot() {
 
   // Animate button pulse
   useEffect(() => {
-    if (buttonRef.current && !isOpen) {
-      gsap.to(buttonRef.current, {
+    const node = buttonRef.current;
+    if (node && !isOpen) {
+      gsap.to(node, {
         scale: 1.05,
         duration: 1,
         repeat: -1,
@@ -263,8 +266,8 @@ export default function AIChatbot() {
       });
     }
     return () => {
-      if (buttonRef.current) {
-        gsap.killTweensOf(buttonRef.current);
+      if (node) {
+        gsap.killTweensOf(node);
       }
     };
   }, [isOpen]);
@@ -474,4 +477,19 @@ export default function AIChatbot() {
       )}
     </>
   );
+}
+
+// 语言检测包装器 - Language Detection Wrapper
+export function ChatbotWrapper() {
+  const location = useLocation();
+  const isEnglish = location.pathname.startsWith('/en');
+  
+  // 如果是英文页面，使用英文聊天机器人
+  if (isEnglish) {
+    const AIChatbotEn = lazy(() => import('./AIChatbotEn'));
+    return <AIChatbotEn />;
+  }
+  
+  // 否则使用中文聊天机器人
+  return <AIChatbot />;
 }

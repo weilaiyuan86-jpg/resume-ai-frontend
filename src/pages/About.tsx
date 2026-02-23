@@ -65,17 +65,16 @@ export default function About() {
       <Navbar />
       
       <main className="pt-24 pb-16">
-        {/* Hero Section */}
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 py-20">
+        <div className="bg-gradient-to-br from-amber-50 to-orange-50/60 py-20">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 text-blue-700 text-sm font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-orange/10 text-brand-orange text-sm font-medium mb-6">
               <Sparkles className="w-4 h-4" />
               <span>关于我们</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
               为全球求职者打造的
               <br />
-              <span className="text-blue-600">精英简历平台</span>
+              <span className="text-brand-orange">精英简历平台</span>
             </h1>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               EvalShare 成立于 2020 年，是一款 AI 简历评估诊断平台。
@@ -90,7 +89,7 @@ export default function About() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-foreground">
               {stats.map((stat, index) => (
                 <div key={index} className="text-center">
-                  <p className="text-4xl md:text-5xl font-bold text-blue-600 mb-2">
+                  <p className="text-4xl md:text-5xl font-bold text-brand-orange mb-2">
                     {stat.value}
                   </p>
                   <p className="text-gray-600">{stat.label}</p>
@@ -125,8 +124,8 @@ export default function About() {
                   key={index}
                   className="bg-white rounded-xl p-6 shadow-sm border hover:shadow-md transition-shadow"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center mb-4">
-                    <value.icon className="w-6 h-6 text-blue-600" />
+                  <div className="w-12 h-12 rounded-xl bg-brand-orange/10 flex items-center justify-center mb-4">
+                    <value.icon className="w-6 h-6 text-brand-orange" />
                   </div>
                   <h3 className="font-semibold text-foreground mb-2">{value.title}</h3>
                   <p className="text-sm text-gray-600">{value.description}</p>
@@ -148,11 +147,11 @@ export default function About() {
                   key={index}
                   className="bg-white rounded-xl p-6 shadow-sm border text-center"
                 >
-                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xl font-bold">
+                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-amber-400 to-brand-orange flex items-center justify-center text-white text-xl font-bold">
                     {member.avatar}
                   </div>
                   <h3 className="font-semibold text-foreground">{member.name}</h3>
-                  <p className="text-blue-600 text-sm mb-2">{member.role}</p>
+                  <p className="text-brand-orange text-sm mb-2">{member.role}</p>
                   <p className="text-sm text-gray-500">{member.bio}</p>
                 </div>
               ))}
@@ -172,7 +171,7 @@ export default function About() {
             <div className="flex justify-center gap-4">
               <a
                 href="/register"
-                className="px-8 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
+                className="px-8 py-3 bg-brand-orange text-white rounded-xl font-medium hover:bg-brand-orange/90 transition-colors"
               >
                 免费开始使用
               </a>

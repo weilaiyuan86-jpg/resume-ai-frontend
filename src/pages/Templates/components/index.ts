@@ -1,0 +1,14 @@
+// Export all template page components
+export { TemplateCard } from './TemplateCard';
+export { FilterBar } from './FilterBar';
+export { TemplatePreviewDialog } from './TemplatePreviewDialog';
+export { EmptyState } from './EmptyState';
+export { WhyChooseSection } from './WhyChooseSection';
+export { ATSSection } from './ATSSection';
+export { GuideSection } from './GuideSection';
+export { StyleGuideSection } from './StyleGuideSection';
+export { IndustrySection } from './IndustrySection';
+export { FAQSection } from './FAQSection';
+export { TestimonialsSection } from './TestimonialsSection';
+export { CTASection } from './CTASection';
+export { StatsSection } from './StatsSection';

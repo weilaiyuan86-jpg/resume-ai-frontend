@@ -1,0 +1,55 @@
+# robots.txt for EvalShare
+# https://www.evalshare.com/robots.txt
+
+User-agent: *
+Allow: /
+
+# 允许所有搜索引擎抓取
+Allow: /blog/
+Allow: /en/blog/
+
+# 管理后台不索引
+Disallow: /admin/
+Disallow: /api/
+
+# 用户个人中心不索引
+Disallow: /profile
+Disallow: /profile/
+
+# 支付回调不索引
+Disallow: /payment/
+Disallow: /api/auth/
+
+# 静态资源允许抓取
+Allow: /assets/
+Allow: /fonts/
+Allow: /images/
+
+# Sitemap
+Sitemap: https://www.evalshare.com/sitemap.xml
+
+# 特定搜索引擎优化
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 1
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
+
+User-agent: Slurp
+Allow: /
+Crawl-delay: 2
+
+# 禁止 AI 爬虫（可选）
+# User-agent: GPTBot
+# Disallow: /
+
+# User-agent: ChatGPT-User
+# Disallow: /
+
+# User-agent: CCBot
+# Disallow: /
+
+# User-agent: anthropic-ai
+# Disallow: /

@@ -1,13 +1,16 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Target, Building2, MapPin, Clock, Zap, Calendar, TrendingUp } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { RequireFeature } from '@/components/RequireFeature';
 
 const STORAGE_KEY_PLAN = 'jobGoalPlan';
 
@@ -83,9 +86,22 @@ const weeklyRoadmap = [
   },
 ];
 
+const extraTools = [
+  { title: '求职进度追踪', description: '统一管理每一次投递与面试进度', href: '/job-tracker' },
+  { title: 'AI 面试模拟', description: '按目标岗位生成高频面试题并打分', href: '/ai-interview' },
+  { title: '求职信生成', description: '根据岗位 JD 一键生成求职信', href: '/cover-letter' },
+  { title: '职位描述生成', description: '为内推或招聘生成结构化 JD', href: '/job-description' },
+  { title: '冷邮件助手', description: '写出高回复率的 cold email', href: '/cold-email' },
+  { title: '面试准备清单', description: '按轮次整理面试准备事项', href: '/interview-prep' },
+  { title: '薪资指南', description: '了解目标岗位薪资区间与谈薪策略', href: '/salary-guide' },
+  { title: '签证与身份', description: '整理常见签证与身份问题要点', href: '/visa-info' },
+];
+
 const storedPlan = loadStoredPlan();
 
 export default function JobGoalPlanner() {
+  const { config } = useSiteConfig();
+  const jobToolsConfig = config.pages?.jobTools;
   const [targetRole, setTargetRole] = useState(
     storedPlan.targetRole || 'Senior Software Engineer'
   );
@@ -357,36 +373,73 @@ export default function JobGoalPlanner() {
             </div>
           </section>
 
+          <section className="rounded-2xl border border-border bg-card p-5 space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold">
+                {jobToolsConfig?.moreToolsTitle || '更多求职工具'}
+              </h2>
+              <span className="text-xs text-muted-foreground">
+                {jobToolsConfig?.moreToolsSubtitle || '所有未在页眉和页脚展示的工具统一收纳在这里'}
+              </span>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {extraTools.map((tool) => (
+                <Link
+                  key={tool.href}
+                  to={tool.href}
+                  className="group rounded-xl border border-border/80 hover:border-brand-orange/60 bg-background/80 hover:bg-brand-orange/5 transition-all p-4 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-foreground">{tool.title}</p>
+                    <span className="inline-flex items-center justify-center rounded-full bg-brand-orange/10 text-brand-orange text-[11px] px-2 py-0.5">
+                      求职工具
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {tool.description}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+
           <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border border-border rounded-2xl bg-gradient-to-r from-orange-50 to-amber-50 p-4">
-            <div className="flex items-start gap-3">
-              <div className="mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-brand-orange text-white">
-                <Zap className="w-4 h-4" />
+            <RequireFeature feature="career_tools">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-brand-orange text-white">
+                    <Zap className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold">
+                      {jobToolsConfig?.ctaTitle || '准备好以工程思维启动你的求职了吗？'}
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {jobToolsConfig?.ctaDescription ||
+                        '启动后，AI 会把上述周计划拆分到你的仪表盘和日历（示意），并生成每日提醒。'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 items-stretch sm:items-end">
+                  <Button
+                    size="lg"
+                    className="bg-brand-orange hover:bg-brand-orange/90 text-white gap-2 px-6"
+                    onClick={() => {
+                      persistPlan();
+                      setPlanStarted(true);
+                    }}
+                  >
+                    {jobToolsConfig?.ctaButtonText || '启动我的求职计划'}
+                    <Calendar className="w-4 h-4" />
+                  </Button>
+                  {planStarted && (
+                    <p className="text-[11px] text-emerald-700">
+                      任务已同步到仪表盘与日历视图（示意），可在 JobTracker 中查看执行进度。
+                    </p>
+                  )}
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-semibold">准备好以工程思维启动你的求职了吗？</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  启动后，AI 会把上述周计划拆分到你的仪表盘和日历（示意），并生成每日提醒。
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 items-stretch sm:items-end">
-              <Button
-                size="lg"
-                className="bg-brand-orange hover:bg-brand-orange/90 text-white gap-2 px-6"
-                onClick={() => {
-                  persistPlan();
-                  setPlanStarted(true);
-                }}
-              >
-                启动我的求职计划
-                <Calendar className="w-4 h-4" />
-              </Button>
-              {planStarted && (
-                <p className="text-[11px] text-emerald-700">
-                  任务已同步到仪表盘与日历视图（示意），可在 JobTracker 中查看执行进度。
-                </p>
-              )}
-            </div>
+            </RequireFeature>
           </section>
         </div>
       </main>

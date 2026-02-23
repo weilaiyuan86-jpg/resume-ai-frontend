@@ -1,0 +1,37 @@
+html,
+body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .container,
+  .max-w-screen-sm,
+  .max-w-screen-md,
+  .max-w-screen-lg,
+  .max-w-screen-xl {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  header,
+  footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .page-section {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .card {
+    border-radius: 0.75rem;
+  }
+}
+

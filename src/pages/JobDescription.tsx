@@ -6,7 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Briefcase, Building2, MapPin, Users, Sparkles, Wand2 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-
+ 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+ 
 export default function JobDescription() {
   const [jobTitle, setJobTitle] = useState('');
   const [department, setDepartment] = useState('');
@@ -17,8 +19,6 @@ export default function JobDescription() {
   const [idealProfile, setIdealProfile] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string | null>(null);
-
-  const API_BASE_URL = '/api';
 
   const getPrompt = (key: string) => {
     const raw = localStorage.getItem('aiPrompts');

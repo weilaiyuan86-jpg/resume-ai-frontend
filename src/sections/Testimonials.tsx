@@ -1,194 +1,108 @@
 import { useEffect, useRef } from 'react';
-import { Star, Quote } from 'lucide-react';
+import { Quote } from 'lucide-react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const testimonials = [
   {
-    name: 'Sarah Chen',
-    role: 'Software Engineer at Google',
-    avatar: 'SC',
-    avatarColor: 'from-blue-400 to-blue-600',
-    rating: 5,
-    content: 'EvalShare帮我优化了简历，突出了我的技术技能。两周内就收到了Google的面试邀请！',
+    content: '改完简历一周内就多了 6 个面试邀请，其中包括两家湾区独角兽。',
+    author: 'Z. Li',
+    role: '软件工程师 · 加州大学伯克利分校',
   },
   {
-    name: 'Michael Rodriguez',
-    role: 'Product Manager at Meta',
-    avatar: 'MR',
-    avatarColor: 'from-green-400 to-green-600',
-    rating: 5,
-    content: 'ATS检测功能太棒了！我发现之前的简历有很多问题，修复后面试率提高了3倍。',
+    content: '原本海投 0 回复，调整完 ATS 结构后，同一份简历顺利拿到纽约咨询公司的面试机会。',
+    author: 'Y. Wang',
+    role: '咨询顾问 · 哥伦比亚大学',
   },
   {
-    name: 'Emily Watson',
-    role: 'Marketing Director at Amazon',
-    avatar: 'EW',
-    avatarColor: 'from-purple-400 to-purple-600',
-    rating: 5,
-    content: '模板设计非常专业，AI建议的内容让我的简历更有说服力。强烈推荐！',
+    content: '作为转专业选手，最怕经历讲不清。EvalShare 帮我把项目拆成亮点，最后拿到了金融科技岗 Offer。',
+    author: 'L. Chen',
+    role: '数据分析师 · 波士顿',
   },
   {
-    name: 'David Kim',
-    role: 'Data Scientist at Netflix',
-    avatar: 'DK',
-    avatarColor: 'from-red-400 to-red-600',
-    rating: 5,
-    content: '投递追踪功能帮我管理所有申请，再也不怕错过重要的面试通知了。',
+    content: '把 JD 贴进去，一眼就能看到缺什么。照着补充项目和关键词后，内推通过率肉眼可见提升。',
+    author: 'J. Zhang',
+    role: '产品经理 · 斯坦福大学',
   },
   {
-    name: 'Lisa Thompson',
-    role: 'UX Designer at Apple',
-    avatar: 'LT',
-    avatarColor: 'from-pink-400 to-pink-600',
-    rating: 5,
-    content: '作为设计师，我对简历的视觉效果要求很高。EvalShare的模板既美观又专业。',
+    content: '第一次知道 HR 看的是哪些维度，简历从“像流水账”到“有故事感”，导师也说专业很多。',
+    author: 'H. Xu',
+    role: '在读硕士 · 清华大学',
   },
   {
-    name: 'James Wilson',
-    role: 'Finance Analyst at Goldman Sachs',
-    avatar: 'JW',
-    avatarColor: 'from-yellow-400 to-yellow-600',
-    rating: 5,
-    content: '金融行业对简历要求很严格，EvalShare帮我创建了符合行业标准的简历。',
+    content: '之前以为是运气不好，后来才发现很多格式问题导致 ATS 读不出来。修完后 LinkedIn 回复率翻倍。',
+    author: 'M. Liu',
+    role: '前端工程师 · 西雅图',
   },
 ];
 
+gsap.registerPlugin();
+
 export default function Testimonials() {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
+
     const ctx = gsap.context(() => {
-      // Title animation
-      gsap.fromTo(
-        titleRef.current?.querySelectorAll('.word') || [],
-        { y: 40, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.7,
-          stagger: 0.08,
-          ease: 'expo.out',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 70%',
-            toggleActions: 'play none none none',
-          },
-        }
-      );
-
-      // Cards animation
-      const cards = gridRef.current?.querySelectorAll('.testimonial-card');
-      cards?.forEach((card, index) => {
-        const rotation = index % 2 === 0 ? -5 : 5;
+      const track = sectionRef.current?.querySelector('.testimonial-track');
+      if (track) {
         gsap.fromTo(
-          card,
-          { scale: 0.8, rotate: rotation, opacity: 0 },
+          track,
+          { x: 0 },
           {
-            scale: 1,
-            rotate: index % 3 === 0 ? -2 : index % 3 === 1 ? 0 : 2,
-            opacity: 1,
-            duration: 0.6,
-            delay: 0.2 + index * 0.1,
-            ease: 'expo.out',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 60%',
-              toggleActions: 'play none none none',
-            },
+            x: '-50%',
+            duration: 40,
+            ease: 'none',
+            repeat: -1,
           }
         );
-      });
-
-      // Quote marks animation
-      const quotes = gridRef.current?.querySelectorAll('.quote-mark');
-      quotes?.forEach((quote, index) => {
-        gsap.fromTo(
-          quote,
-          { scale: 0, opacity: 0 },
-          {
-            scale: 1,
-            opacity: 0.1,
-            duration: 0.5,
-            delay: 0.4 + index * 0.1,
-            ease: 'elastic.out(1, 0.8)',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 60%',
-              toggleActions: 'play none none none',
-            },
-          }
-        );
-      });
+      }
     }, sectionRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [prefersReducedMotion]);
 
   return (
-    <section ref={sectionRef} className="py-24 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div ref={titleRef} className="text-center mb-16">
-          <h2 className="text-3xl sm:text-4xl font-bold text-brand-black mb-4">
-            <span className="word inline-block">3,000+</span>{' '}
-            <span className="word inline-block text-brand-orange">求职者的选择</span>
+    <section ref={sectionRef} className="py-16 md:py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-background to-muted/30">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-10 md:mb-14">
+          <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-foreground mb-3 md:mb-4 tracking-tight">
+            用户成功案例
           </h2>
-          <p className="text-lg text-brand-gray-1 max-w-2xl mx-auto">
-            真实用户反馈与数据证明，先诊断再优化，可以显著提升投递命中率和面试机会。
+          <p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            看看 EvalShare 如何帮助留学生拿到梦想 Offer
           </p>
         </div>
 
-        {/* Testimonials Grid */}
-        <div
-          ref={gridRef}
-          className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {testimonials.map((testimonial, index) => (
-            <div
-              key={index}
-              className={`testimonial-card relative bg-white rounded-2xl p-6 shadow-card hover:shadow-card-hover transition-all duration-500 hover:-translate-y-1 group ${
-                index % 3 === 0 ? 'rotate-[-2deg]' : index % 3 === 1 ? 'rotate-0' : 'rotate-[2deg]'
-              } hover:rotate-0`}
-            >
-              {/* Quote Mark */}
-              <Quote className="quote-mark absolute top-4 right-4 w-12 h-12 text-brand-orange opacity-10" />
-
-              {/* Rating */}
-              <div className="flex gap-1 mb-4">
-                {[...Array(testimonial.rating)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className="w-4 h-4 text-brand-orange fill-brand-orange"
-                  />
-                ))}
-              </div>
-
-              {/* Content */}
-              <p className="text-brand-gray-1 leading-relaxed mb-6">
-                "{testimonial.content}"
-              </p>
-
-              {/* Author */}
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-12 h-12 rounded-full bg-gradient-to-br ${testimonial.avatarColor} flex items-center justify-center text-white font-bold`}
-                >
-                  {testimonial.avatar}
-                </div>
-                <div>
-                  <p className="font-semibold text-brand-black">
-                    {testimonial.name}
-                  </p>
-                  <p className="text-sm text-brand-gray-2">{testimonial.role}</p>
+        <div className="relative overflow-hidden">
+          <div className="testimonial-track flex gap-6 md:gap-8">
+            {[...testimonials, ...testimonials].map((testimonial, index) => (
+              <div
+                key={`${testimonial.author}-${index}`}
+                className="testimonial-card bg-card rounded-2xl p-6 md:p-8 shadow-sm hover:shadow-md transition-all duration-300 min-w-[260px] md:min-w-[320px] max-w-sm"
+              >
+                <Quote className="w-10 h-10 text-brand-orange/20 mb-4" />
+                <p className="text-sm md:text-[15px] text-foreground leading-relaxed mb-5 md:mb-6">
+                  "{testimonial.content}"
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-brand-orange/20 flex items-center justify-center">
+                    <span className="text-brand-orange font-semibold">
+                      {testimonial.author.charAt(0)}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground">{testimonial.author}</p>
+                    <p className="text-sm text-muted-foreground">{testimonial.role}</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-background to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-background to-transparent" />
         </div>
       </div>
     </section>
